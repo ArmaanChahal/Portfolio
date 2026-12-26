@@ -38,16 +38,16 @@ try {
     c.drawImage(document.querySelector('canvas.painted'), 569, 113, 628, 422)
     c.fillStyle = '#8dedc5'
     c.font = '500 18px "JetBrains Mono"'
-    c.fillText('VANCOUVER, BC', 66, 132)
+    c.fillText('Vancouver, BC', 66, 132)
     c.fillStyle = '#f2f3ed'
-    c.font = '540 81px Geist'
-    c.letterSpacing = '-4px'
-    c.fillText('Armaan', 62, 258)
-    c.fillText('Singh Chahal', 62, 345)
+    c.font = '575 107px "Bricolage"'
+    c.letterSpacing = '-2px'
+    c.fillText('Armaan', 62, 253)
+    c.fillText('Chahal', 62, 351)
     c.fillStyle = '#8dedc5'
-    c.fillText('.', 64 + c.measureText('Singh Chahal').width, 345)
+    c.fillText('.', 64 + c.measureText('Chahal').width, 351)
     c.fillStyle = '#bac6c2'
-    c.font = '400 24px Geist'
+    c.font = '400 24px "Plex"'
     c.letterSpacing = '-.6px'
     c.fillText('Software engineering, machine learning', 66, 434)
     c.fillText('and quantitative research', 66, 468)

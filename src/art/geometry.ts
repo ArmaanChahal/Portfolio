@@ -32,27 +32,27 @@ export const shapes = [
   {
     title: 'Probability surface',
     description:
-      'Three bivariate Gaussian densities, mixed in proportions of 48%, 31% and 21%. Height shows probability density. Drag to rotate the axes and inspect the peaks.',
+      'Three bivariate Gaussian densities, mixed in proportions of 48%, 31% and 21%. Height shows probability density. Point at the surface to sample its height or drag to rotate the axes.',
   },
   {
     title: 'Neural network',
     description:
-      'A fully connected network with four inputs, two hidden layers and two outputs. Each edge is a learned weight. The lines show connectivity, with no trained weights implied.',
+      'A fully connected network with four inputs, two hidden layers and two outputs. Point at a neuron to trace its incoming and outgoing connections. The diagram shows the architecture before training.',
   },
   {
     title: 'Efficient frontier',
     description:
-      'Long-only portfolios of two synthetic assets with a 0.15 correlation. The bright segment maximizes expected return for each level of risk above the minimum-variance point.',
+      'Long-only portfolios of two synthetic assets with a 0.15 correlation. Move along the curve to compare expected return and volatility above the minimum-variance point.',
   },
   {
     title: 'Distributed network',
     description:
-      'A five-node hash ring. Each key maps to a primary and two clockwise successors. The highlighted links trace a single replicated write.',
+      'A five-node hash ring. Each key maps to a primary and two clockwise successors. Point at a node to make it the primary and trace a replicated write.',
   },
   {
     title: 'Geometric initials',
     description:
-      'A, S and C drawn with line segments and circular arcs. The parallel curves show a series of offset samples of the same three paths.',
+      'The AC mark uses straight segments and a semicircle. Drag to change the angle between the 33 outlines.',
   },
 ]
 export function twoAssets(w: number): Point {
@@ -61,16 +61,27 @@ export function twoAssets(w: number): Point {
   return [Math.sqrt(a * a + b * b + 2 * 0.15 * a * b), 0.045 * (1 - w) + 0.13 * w]
 }
 export const minWeight = (0.1 ** 2 - 0.15 * 0.1 * 0.25) / (0.1 ** 2 + 0.25 ** 2 - 2 * 0.15 * 0.1 * 0.25)
+// Each segment of the monogram is continuous. The endpoints mirror the header mark.
 export function initialPath(i: number, t: number): Point {
-  if (i === 0)
-    return t < 0.5 ? [88 + 158 * t, 338 - 376 * t] : [167 + 158 * (t - 0.5), 150 + 376 * (t - 0.5)]
-  if (i === 1) {
-    const a = (t < 0.5 ? t * 2 : 1 - (t - 0.5) * 2) * Math.PI * 1.37 - 0.37 * Math.PI
-    return [
-      375 - (t < 0.5 ? 1 : -1) * 69 * Math.cos(a + Math.PI * 1.5),
-      (t < 0.5 ? 197 : 291) + (t < 0.5 ? 1 : -1) * 47 * Math.sin(a + Math.PI * 1.5),
-    ]
+  if (i === 0) {
+    if (t < 0.38) return [126 + (120 * t) / 0.38, 365 - (222 * t) / 0.38]
+    if (t < 0.76) return [246 + (120 * (t - 0.38)) / 0.38, 143 + (222 * (t - 0.38)) / 0.38]
+    return [366 - (137 * (t - 0.76)) / 0.24, 365]
   }
-  const a = (0.24 + 1.52 * t) * Math.PI
-  return [595 + 91 * Math.cos(a), 244 - 94 * Math.sin(a)]
+  if (t < 0.16) return [605 - (87 * t) / 0.16, 143]
+  if (t > 0.84) return [518 + (87 * (t - 0.84)) / 0.16, 365]
+  const a = ((t - 0.16) / 0.68) * Math.PI
+  return [518 - 111 * Math.sin(a), 254 - 111 * Math.cos(a)]
+}
+
+// The higher-return half of the frontier is monotone in volatility.
+export function weightAtVolatility(target: number) {
+  let low = minWeight,
+    high = 1
+  for (let i = 0; i < 26; i++) {
+    const mid = (low + high) / 2
+    if (twoAssets(mid)[0] < target) low = mid
+    else high = mid
+  }
+  return (low + high) / 2
 }

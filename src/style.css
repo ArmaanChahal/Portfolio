@@ -1,7 +1,15 @@
 @font-face {
-  font-family: Geist;
-  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: Bricolage;
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 700;
   font-display: swap;
 }
 @font-face {
@@ -16,6 +24,7 @@
   --base: #0a0e0f;
   --surface: #101617;
   --ink: #f2f3ed;
+  /* Phosphor traces mark a model or interaction, brass marks a chosen value. */
   --mint: #8dedc5;
   --gold: #e3c58f;
   --muted: #a7b2b0;
@@ -26,7 +35,7 @@
   background: var(--base);
   color: var(--ink);
   font:
-    100%/1.5 Geist,
+    100%/1.5 Plex,
     sans-serif;
   font-synthesis: none;
   scrollbar-gutter: stable;
@@ -98,18 +107,22 @@ p {
 h1,
 h2,
 h3,
-h4,
+h4 {
+  font-family: Bricolage, sans-serif;
+  font-weight: 555;
+  font-optical-sizing: auto;
+}
 strong {
-  font-weight: 530;
+  font-weight: 550;
 }
 h2 {
   font-size: clamp(2.5rem, 4.05vw, 4.25rem);
-  letter-spacing: -0.056em;
+  letter-spacing: -0.025em;
   line-height: 1.1;
 }
 h3 {
   font-size: 1.55rem;
-  letter-spacing: -0.036em;
+  letter-spacing: -0.019em;
   line-height: 1.24;
 }
 small {
@@ -146,17 +159,15 @@ footer,
 }
 .label {
   color: var(--mint);
-  text-transform: uppercase;
-  letter-spacing: 0.095em;
+  font:
+    500 0.95rem Plex,
+    sans-serif;
+  letter-spacing: -0.012em;
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.line {
-  width: 23px;
-  height: 1px;
-  background: currentColor;
-}
+
 .period {
   color: var(--mint);
 }
@@ -196,7 +207,7 @@ footer,
   padding-block: 12px;
 }
 .mark {
-  width: 76px;
+  width: 57px;
   display: block;
 }
 .top nav {
@@ -251,7 +262,7 @@ kbd {
 .recruit,
 .btn {
   border: 1px solid #3b4645;
-  border-radius: 8px;
+  border-radius: 4px;
   justify-content: center;
   font-weight: 490;
   letter-spacing: -0.015em;
@@ -318,11 +329,11 @@ kbd {
   color: #9daaa7;
 }
 h1 {
-  font-size: clamp(4.8rem, 6.84vw, 7.5rem);
-  font-weight: 515;
-  line-height: 0.998;
-  letter-spacing: -0.057em;
-  margin: 30px 0 25px -0.048em;
+  font-size: clamp(5.1rem, 8.85vw, 9.6rem);
+  font-weight: 570;
+  line-height: 0.89;
+  letter-spacing: -0.021em;
+  margin: 28px 0 28px -0.048em;
   white-space: nowrap;
   pointer-events: none !important;
 }
@@ -338,11 +349,11 @@ h1 .period {
   margin-left: 0.018em;
 }
 .intro p {
-  font-size: clamp(1.22rem, 1.64vw, 1.65rem);
+  font-size: clamp(1.13rem, 1.44vw, 1.36rem);
   line-height: 1.45;
   letter-spacing: -0.025em;
-  max-width: 21em;
-  text-wrap: balance;
+  max-width: min(94%, 23.2em);
+  text-wrap: pretty;
   color: #b7bfbd;
   animation: reveal 0.76s 0.14s backwards;
 }
@@ -359,7 +370,7 @@ h1 .period {
   }
 }
 .actions {
-  margin-top: 38px;
+  margin-top: 30px;
   gap: 12px;
   width: max-content;
 }
@@ -452,7 +463,7 @@ h1 .period {
   background:
     linear-gradient(#77b8ab13 1px, transparent 1px) center / 56px 56px,
     linear-gradient(90deg, #77b8ab13 1px, transparent 1px) center / 56px 56px,
-    radial-gradient(ellipse at 55% 49%, #13443745, transparent 65%);
+    radial-gradient(ellipse at 55% 49%, #13443721, transparent 67%);
   mask-image: radial-gradient(ellipse 64% 75% at 62% 50%, black 29%, transparent 95%);
 }
 .fiducials {
@@ -482,7 +493,7 @@ h1 .period {
 .figure > .plot {
   position: absolute;
   width: 109%;
-  margin-top: -5%;
+  margin-top: -9%;
   left: 0.6%;
   animation: emerge 1.05s ease-out;
 }
@@ -516,7 +527,7 @@ canvas:focus-visible {
 .figure figcaption {
   position: absolute;
   display: flex;
-  bottom: 10%;
+  bottom: 7%;
   left: 6%;
   right: 0;
   align-items: center;
@@ -538,10 +549,10 @@ canvas:focus-visible {
 }
 .figure-controls > span {
   gap: 14px;
-  font-size: 0.918rem;
+  font-size: 0.96rem;
   letter-spacing: -0.01em;
   font-weight: 450;
-  min-width: 218px;
+  min-width: 224px;
 }
 .plot-number {
   color: var(--mint);
@@ -695,8 +706,7 @@ dialog[open] {
   }
 }
 dialog::backdrop {
-  background: rgba(2, 6, 7, 0.83);
-  backdrop-filter: blur(7px);
+  background: rgba(2, 6, 7, 0.88);
 }
 .modal-top {
   display: flex;
@@ -717,7 +727,7 @@ dialog::backdrop {
   transform: translate(-50%, 0);
   background: var(--mint);
   color: #0b1511;
-  border-radius: 8px;
+  border-radius: 4px;
   opacity: 0;
   pointer-events: none;
 }
@@ -768,7 +778,7 @@ dialog::backdrop {
     gap: 16px;
   }
   .figure figcaption {
-    bottom: 11%;
+    bottom: 8%;
   }
 }
 @media (max-width: 1140px) {
@@ -794,14 +804,14 @@ dialog::backdrop {
     left: 44px;
   }
   .highlights .wrap {
-    grid-template-columns: 1fr 1.15fr 1fr;
+    grid-template-columns: 0.96fr 1.13fr 1.09fr;
     padding-block: 24px;
   }
   .highlights button {
     padding-bottom: 30px;
   }
   .hero h1 {
-    font-size: 6.95vw;
+    font-size: 9.7vw;
   }
   .hero {
     min-height: 530px;
@@ -821,14 +831,14 @@ dialog::backdrop {
     gap: 8px;
   }
   .intro p {
-    font-size: 1.2rem;
-    max-width: 19em;
+    font-size: 1.13rem;
+    max-width: 94%;
   }
   .figure-controls {
     gap: 13px;
   }
   .figure figcaption {
-    bottom: 12%;
+    bottom: 10%;
   }
   .figure-controls > span {
     font-size: 0.86rem;
@@ -862,7 +872,7 @@ dialog::backdrop {
     display: none;
   }
   .intro p {
-    font-size: 1.13rem;
+    font-size: 1.03rem;
   }
   .actions {
     margin-top: 27px;
@@ -880,7 +890,7 @@ dialog::backdrop {
     left: 2%;
   }
   .figure figcaption .expand {
-    right: -7%;
+    right: -3%;
   }
   .highlights small {
     font-size: 0.82rem;
@@ -902,7 +912,7 @@ dialog::backdrop {
     --side: 6vw;
   }
   .mark {
-    width: 60px;
+    width: 48px;
   }
   .quick {
     gap: 12px;
@@ -931,21 +941,21 @@ dialog::backdrop {
     min-height: 0;
   }
   .intro {
-    padding: 54px 0 0;
+    padding: 35px 0 0;
   }
   .intro h1 {
-    font-size: clamp(2.95rem, 13.75vw, 5.5rem);
-    line-height: 1.01;
-    letter-spacing: -0.057em;
+    font-size: clamp(3.25rem, 16.8vw, 6.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.021em;
     margin: 24px 0 17px -0.04em;
   }
   .location {
     font-size: 0.77rem;
   }
   .intro p {
-    font-size: clamp(1.06rem, 4.4vw, 1.31rem);
+    font-size: clamp(1rem, 4.3vw, 1.25rem);
     text-wrap: initial;
-    max-width: 20.5em;
+    max-width: min(100%, 27em);
   }
   .actions {
     gap: 10px;
@@ -969,7 +979,7 @@ dialog::backdrop {
     gap: 15px;
   }
   .figure {
-    height: calc(69vw + 76px);
+    height: calc(67vw + 84px);
     max-height: 480px;
     margin-bottom: 13px;
   }
@@ -989,14 +999,14 @@ dialog::backdrop {
     max-width: 690px;
   }
   .figure figcaption {
-    bottom: 6%;
+    bottom: 2%;
     left: 0;
   }
   .figure figcaption .expand {
     right: -2.5%;
   }
   .fiducials {
-    inset: 9% 0 24%;
+    inset: 9% 0 25%;
   }
   .figure-controls {
     gap: 13px;
@@ -1062,9 +1072,17 @@ dialog::backdrop {
   .figure {
     margin-top: 0;
   }
+  .actions {
+    position: relative;
+  }
+  .resume-menu {
+    position: static;
+  }
   .resume-menu .downloads {
-    right: -17px;
-    width: min(300px, 85vw);
+    left: 0;
+    right: auto;
+    top: 50px;
+    width: min(332px, 100%);
   }
 }
 @media (max-width: 400px) {
@@ -1075,9 +1093,7 @@ dialog::backdrop {
     font-size: 0.8rem;
     min-width: 173px;
   }
-  .figure figcaption {
-    justify-content: flex-start;
-  }
+
   .btn {
     font-size: 0.86rem;
     padding: 0 12px;
@@ -1086,7 +1102,7 @@ dialog::backdrop {
     gap: 8px;
   }
   h1 {
-    letter-spacing: -0.06em !important;
+    letter-spacing: -0.023em;
   }
   .highlights small {
     font-size: 0.76rem;
@@ -1104,11 +1120,9 @@ dialog::backdrop {
     display: none;
   }
   .intro h1 {
-    font-size: 13.5vw;
+    font-size: 17vw;
   }
-  .hero .figure-controls > span {
-    min-width: 0;
-  }
+
   .round {
     width: 32px;
     height: 32px;
@@ -1147,7 +1161,7 @@ dialog::backdrop {
     padding-block: 54px;
   }
   .figure figcaption {
-    bottom: 5%;
+    bottom: 3%;
   }
   .figure > .plot {
     max-width: min(108%, max(565px, calc(140svh - 365px)));
@@ -1156,5 +1170,237 @@ dialog::backdrop {
   }
   .fiducials {
     inset: 10% 0 14% 7%;
+  }
+}
+
+.home:hover .mark path {
+  stroke-dasharray: 175;
+  animation: signature 0.63s ease-out;
+}
+@keyframes signature {
+  from {
+    stroke-dashoffset: 175;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.intro p button {
+  color: var(--ink);
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-decoration: underline;
+  text-decoration-color: #57816f;
+  text-underline-offset: 0.19em;
+  text-decoration-thickness: 1px;
+}
+.intro p button:hover,
+.intro p button:focus-visible {
+  color: var(--mint);
+  text-decoration-color: currentColor;
+}
+.figure-controls > span {
+  white-space: nowrap;
+}
+.sequence {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.timeline {
+  height: 24px;
+  display: flex;
+  gap: 5px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  align-items: center;
+  margin: 0 3px;
+}
+.timeline > span {
+  flex: 1;
+  display: block;
+  height: 2px;
+  background: #354441;
+  pointer-events: none;
+}
+.timeline .selected {
+  background: var(--mint);
+}
+.timeline .selected:has(.elapsed) {
+  background: #486259;
+}
+.timeline .elapsed {
+  display: block;
+  transform: scaleX(0);
+  transform-origin: left;
+  width: 100%;
+  height: 100%;
+  background: var(--mint);
+}
+.timeline:hover > span,
+.timeline:focus-visible > span {
+  height: 4px;
+}
+.toggle-cycle {
+  position: absolute;
+  left: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.figure .toggle-cycle,
+.figure .expand {
+  top: 0;
+}
+.inspector p {
+  margin-top: 12px;
+}
+.inspector .text-button {
+  margin-top: 6px;
+}
+@media (min-width: 741px) and (max-width: 1000px), (max-width: 480px) {
+  .figure figcaption {
+    position: absolute;
+  }
+  .figure-controls > span {
+    min-width: 186px;
+    font-size: 0.83rem;
+    gap: 9px;
+  }
+  .plot-number {
+    font-size: 0.73rem;
+    padding-right: 9px;
+  }
+  .figure-controls {
+    gap: 9px;
+  }
+  .sequence .round {
+    width: 34px;
+    height: 34px;
+  }
+  .figure figcaption .expand {
+    right: -3%;
+  }
+  .figure .toggle-cycle {
+    left: -3%;
+  }
+}
+@media (min-width: 741px) and (max-width: 845px), (max-width: 389px) {
+  .figure .figure-controls > span {
+    min-width: 155px;
+    gap: 6px;
+    font-size: 0.79rem;
+  }
+  .figure .figure-controls {
+    gap: 5px;
+  }
+  .figure .plot-number {
+    font-size: 0.695rem;
+    padding-right: 6px;
+  }
+  .figure .sequence .round {
+    width: 30px;
+    height: 30px;
+  }
+  .figure figcaption .expand,
+  .figure .toggle-cycle {
+    width: 30px;
+    height: 30px;
+  }
+  .inspector {
+    padding-inline: 3%;
+  }
+  .inspector .figure-controls > span {
+    font-size: 0.8rem;
+    min-width: 165px;
+  }
+}
+@media (max-width: 355px) {
+  .figure figcaption .expand {
+    right: -4%;
+  }
+  .figure .toggle-cycle {
+    left: -4%;
+  }
+  .figure .figure-controls > span {
+    min-width: 0;
+    font-size: 0.76rem;
+  }
+  .figure .plot-number {
+    font-size: 0.63rem;
+    letter-spacing: -0.04em;
+  }
+  .actions .btn {
+    padding-inline: 10px;
+  }
+}
+
+@media (min-width: 741px) and (max-width: 1140px) {
+  .fiducials {
+    inset: 13% 0 25% 6%;
+  }
+}
+@media (min-width: 780px) and (max-width: 920px) {
+  .highlights small {
+    font-size: 0.775rem;
+  }
+}
+@media (max-height: 780px) and (max-width: 530px) {
+  .intro {
+    padding-top: 26px;
+  }
+  .intro h1 {
+    margin-top: 16px;
+    margin-bottom: 14px;
+    font-size: 15.7vw;
+  }
+  .intro p {
+    font-size: 1rem;
+  }
+  .intro .actions {
+    margin-top: 16px;
+    row-gap: 4px;
+  }
+  .figure {
+    margin-top: 0;
+  }
+}
+@media (max-width: 345px) {
+  .resume-menu .btn svg:last-child {
+    display: block;
+  }
+  .intro p {
+    font-size: 0.95rem;
+  }
+}
+
+.figure .toggle-cycle svg {
+  fill: currentColor;
+  stroke-width: 1.6px;
+}
+@media (min-width: 1001px) {
+  .figure figcaption {
+    gap: clamp(16px, 2vw, 32px);
+  }
+  .figure .toggle-cycle,
+  .figure figcaption .expand {
+    position: static;
+    margin-bottom: 24px;
+  }
+  .sequence {
+    min-width: 316px;
+  }
+  .figure-controls {
+    justify-content: space-between;
+  }
+  .figure .expand:last-child:nth-child(2) {
+    position: absolute;
+    margin-bottom: 0;
+  }
+}
+@media (min-width: 531px) and (max-width: 740px) {
+  .resume-menu .downloads {
+    right: auto;
+    left: -70px;
   }
 }

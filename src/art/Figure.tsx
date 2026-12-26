@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Expand, RotateCcw, Move3d } from 'lucide-react'
-import { defaultCamera, shapes, pointOn } from './geometry'
+import { useEffect, useRef, useState, type MutableRefObject, type PointerEvent } from 'react'
+import { ChevronLeft, ChevronRight, Expand, RotateCcw, Pause, Play, ArrowUpRight } from 'lucide-react'
+import { defaultCamera, shapes, pointOn, type Point } from './geometry'
 import { Overlay } from '../components/UI'
 
+import { type ProjectId } from '../data'
+
+const duration = 6400
+const steps = shapes.length
+const wrap = (i: number) => ((i % steps) + steps) % steps
+const studies: [ProjectId, string][] = [
+  ['federated', 'Federated learning'],
+  ['clinic', 'AI Clinic'],
+  ['equity', 'Equity research'],
+  ['store', 'Distributed key-value store'],
+]
 const stillLines = Array.from({ length: 28 }, (_, j) => {
   const pts = Array.from({ length: 52 }, (_, i) =>
     pointOn((i / 51) * 6.9 - 3.45, (j / 27) * 5.65 - 2.825, defaultCamera)
@@ -20,12 +31,21 @@ function Still() {
     </svg>
   )
 }
-function Surface({ index, reduced, expanded }: { index: number; reduced: boolean; expanded: boolean }) {
+type SurfaceProps = {
+  index: number
+  reduced: boolean
+  expanded?: boolean
+  move: (by: number) => void
+  tick?: MutableRefObject<((phase?: number) => void) | null>
+  onDrag?: (dragging: boolean) => void
+}
+function Surface({ index, reduced, expanded = false, move, tick, onDrag }: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const camera = useRef({ ...defaultCamera }),
-    prev = useRef(index),
-    drag = useRef<{ x: number; y: number } | null>(null)
-  const render = useRef<() => void>(() => {})
+    previous = useRef(index)
+  const cursor = useRef<Point | undefined>(undefined)
+  const drag = useRef<{ x: number; y: number; swipe: boolean } | null>(null)
+  const redraw = useRef<(invalidate?: boolean) => void>(() => {})
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const el = canvas.current!,
@@ -33,60 +53,100 @@ function Surface({ index, reduced, expanded }: { index: number; reduced: boolean
     if (!ctx) return
     let disposed = false,
       raf = 0,
-      animating = false
-    const old = prev.current
-    prev.current = index
-    if (old !== index) camera.current = { ...defaultCamera }
+      last = -Infinity
+    let cycle: number | undefined
+    const old = previous.current
+    previous.current = index
+    if (old !== index) {
+      camera.current = { ...defaultCamera }
+      cursor.current = undefined
+    }
+    // Cache the expensive surface and composite its moving sample separately.
+    let cache: HTMLCanvasElement | undefined
     import('./renderer')
-      .then(({ paint, morph }) => {
+      .then(({ paint, morph, inspectDensity }) => {
         if (disposed) return
         const start = performance.now()
-        animating = !reduced && old !== index
-        function draw() {
-          if (!ctx || disposed) return
+        let morphing = !reduced && old !== index
+        const draw = (now: number) => {
+          if (disposed) return
+          raf = 0
+          last = now
           const ratio = (Math.min(2.25, window.devicePixelRatio || 1) * el.clientWidth) / 760
           if (!ratio) return
           if (el.width !== Math.round(760 * ratio)) {
             el.width = Math.round(760 * ratio)
             el.height = Math.round(510 * ratio)
+            cache = undefined
           }
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
           ctx.clearRect(0, 0, 762, 512)
-          const phase = Math.min(1, (performance.now() - start) / 590)
-          if (animating && phase < 1) {
-            morph(ctx, old, index, camera.current, phase * phase * (3 - 2 * phase))
+          const t = Math.max(0, Math.min(1, (now - start) / 690))
+          if (morphing && t < 1) {
+            morph(ctx, old, index, camera.current, t * t * (3 - 2 * t))
             raf = requestAnimationFrame(draw)
-          } else {
-            animating = false
-            paint(ctx, index, camera.current)
+            return
           }
+          morphing = false
+          if (index === 0) {
+            if (!cache) {
+              cache = document.createElement('canvas')
+              cache.width = el.width
+              cache.height = el.height
+              const layer = cache.getContext('2d')!
+              layer.scale(ratio, ratio)
+              paint(layer, index, camera.current)
+            }
+            ctx.drawImage(cache, 0, 0, 760, 510)
+            if (cursor.current) inspectDensity(ctx, camera.current, cursor.current)
+          } else paint(ctx, index, camera.current, cursor.current, cycle)
         }
-        render.current = () => {
-          cancelAnimationFrame(raf)
-          raf = requestAnimationFrame(draw)
+        redraw.current = (invalidate = false) => {
+          if (invalidate) cache = undefined
+          if (!raf) raf = requestAnimationFrame(draw)
         }
-        draw()
+        if (tick)
+          tick.current = (phase) => {
+            cycle = phase
+            if (index !== 0 && !raf && !drag.current && performance.now() - last >= 32)
+              draw(performance.now())
+          }
+        draw(start)
         setReady(true)
       })
       .catch(() => setReady(false))
-    const size = new ResizeObserver(() => render.current())
+    const size = new ResizeObserver(() => redraw.current(true))
     size.observe(el)
     return () => {
       disposed = true
       cancelAnimationFrame(raf)
       size.disconnect()
+      redraw.current = () => {}
+      if (tick) tick.current = null
     }
-  }, [index, reduced])
+  }, [index, reduced, tick])
   function rotate(dx: number, dy: number) {
-    const c = camera.current
-    c.yaw += dx * 0.009
-    c.tilt = Math.min(0.52, Math.max(0.16, c.tilt + dy * 0.002))
-    if (index === 2) c.yaw = Math.max(-1.23, Math.min(0.975, c.yaw))
-    render.current()
+    const cam = camera.current
+    cam.yaw += dx * 0.009
+    cam.tilt = Math.min(0.52, Math.max(0.16, cam.tilt + dy * 0.002))
+    if (index === 2) cam.yaw = Math.max(-1.32, Math.min(0.975, cam.yaw))
+    if (index === 1) cam.yaw = Math.max(-1.5, Math.min(0.72, cam.yaw))
+    cursor.current = undefined
+    redraw.current(true)
   }
   function reset() {
     camera.current = { ...defaultCamera }
-    render.current()
+    cursor.current = undefined
+    redraw.current(true)
+  }
+  function sample(e: PointerEvent<HTMLCanvasElement>) {
+    const box = e.currentTarget.getBoundingClientRect()
+    cursor.current = [((e.clientX - box.x) / box.width) * 760, ((e.clientY - box.y) / box.height) * 510]
+    redraw.current()
+  }
+  function end() {
+    drag.current = null
+    onDrag?.(false)
   }
   return (
     <div className="plot">
@@ -94,23 +154,48 @@ function Surface({ index, reduced, expanded }: { index: number; reduced: boolean
       <canvas
         ref={canvas}
         className={ready ? 'painted' : ''}
-        tabIndex={0}
         role="img"
+        tabIndex={0}
         aria-label={
           shapes[index].title +
-          '. Drag horizontally or use the arrow keys to adjust. Home resets the view.'
+          '. ' +
+          shapes[index].description +
+          ' Arrow keys adjust the view. Home resets it.'
         }
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
-          drag.current = { x: e.clientX, y: e.clientY }
+          onDrag?.(true)
+          drag.current = { x: e.clientX, y: e.clientY, swipe: !expanded && e.pointerType === 'touch' }
+          sample(e)
         }}
         onPointerMove={(e) => {
-          if (!drag.current) return
-          rotate(e.clientX - drag.current.x, e.clientY - drag.current.y)
-          drag.current = { x: e.clientX, y: e.clientY }
+          const start = drag.current
+          if (!start) {
+            if (e.pointerType === 'mouse' || e.pointerType === 'pen') sample(e)
+            return
+          }
+          if (start.swipe) return
+          rotate(e.clientX - start.x, e.clientY - start.y)
+          start.x = e.clientX
+          start.y = e.clientY
         }}
-        onLostPointerCapture={() => {
-          drag.current = null
+        onPointerUp={(e) => {
+          const from = drag.current
+          if (from?.swipe) {
+            const dx = e.clientX - from.x,
+              dy = e.clientY - from.y
+            if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx < 0 ? 1 : -1)
+            else sample(e)
+          }
+          end()
+        }}
+        onLostPointerCapture={end}
+        onPointerCancel={end}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== 'touch') {
+            cursor.current = undefined
+            redraw.current()
+          }
         }}
         onDoubleClick={reset}
         onKeyDown={(e) => {
@@ -134,48 +219,177 @@ function Surface({ index, reduced, expanded }: { index: number; reduced: boolean
     </div>
   )
 }
-export function Figure({ reduced }: { reduced: boolean }) {
+type Props = {
+  reduced: boolean
+  blocked: boolean
+  highlight: number | null
+  open: (id: ProjectId) => void
+}
+export function Figure({ reduced, blocked, open, highlight }: Props) {
+  const el = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0),
     [expanded, setExpanded] = useState(false)
-  const el = useRef<HTMLElement>(null),
-    manual = useRef(false)
+  const [paused, pause] = useState(false),
+    [dragging, drag] = useState(false)
+  const [inView, visible] = useState(false),
+    [hidden, hide] = useState(false)
+  const [exploring, explore] = useState(false)
+  const tick = useRef<((phase?: number) => void) | null>(null)
+  const fill = useRef<HTMLSpanElement>(null)
+  const elapsed = useRef(0)
+  const automatic = !paused && !reduced
+  const playing =
+    automatic &&
+    highlight === null &&
+    inView &&
+    !expanded &&
+    !blocked &&
+    !hidden &&
+    !dragging &&
+    !exploring
+  const move = (n: number) => setIndex((i) => wrap(i + n))
   useEffect(() => {
-    if (reduced || expanded) return
-    function scroll() {
-      const y = window.scrollY
-      if (y < 8) {
-        if (!manual.current) setIndex(0)
+    if (highlight !== null && automatic) setIndex(highlight)
+  }, [highlight, automatic])
+  function dismiss() {
+    explore(false)
+    setExpanded(false)
+  }
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => visible(entry.intersectionRatio >= 0.32), {
+      threshold: [0, 0.32],
+    })
+    io.observe(el.current!)
+    const check = () => hide(document.hidden)
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+  useEffect(() => {
+    elapsed.current = 0
+    if (fill.current) fill.current.style.transform = 'scaleX(0)'
+  }, [index])
+  // Elapsed time advances only while the figure is visible and unobscured.
+  useEffect(() => {
+    if (!playing) return
+    let frame = 0,
+      last = performance.now()
+    const step = (now: number) => {
+      elapsed.current += Math.max(0, Math.min(now - last, 120))
+      last = now
+      const progress = Math.min(1, elapsed.current / duration)
+      if (fill.current) fill.current.style.transform = 'scaleX(' + progress + ')'
+      tick.current?.(progress)
+      if (progress >= 1) {
+        setIndex((i) => wrap(i + 1))
         return
       }
-      if (manual.current) return
-      const p = (90 - el.current!.getBoundingClientRect().top) / el.current!.clientHeight
-      if (p < 1.1) setIndex(Math.min(4, Math.max(0, Math.floor((p + 0.08) * 5))))
+      frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, index])
+  useEffect(() => {
+    if (!automatic || expanded || blocked || dragging || exploring) return
+    const element = el.current!
+    const waypoint = () =>
+      Math.max(
+        0,
+        Math.min(
+          steps - 1,
+          Math.floor(((90 - element.getBoundingClientRect().top) / element.clientHeight + 0.08) * steps),
+        ),
+      )
+    let last = waypoint()
+    const scroll = () => {
+      const next = waypoint()
+      if (last === next) return
+      const delta = next - last
+      last = next
+      if (element.getBoundingClientRect().bottom > 100) setIndex((i) => wrap(i + delta))
     }
     window.addEventListener('scroll', scroll, { passive: true })
     return () => window.removeEventListener('scroll', scroll)
-  }, [expanded, reduced])
-  const move = (by: number) => {
-    manual.current = true
-    setIndex((i) => (i + by + 5) % 5)
+  }, [automatic, expanded, blocked, dragging, exploring])
+  function choose(i: number) {
+    setIndex(wrap(i))
   }
-  const controls = (
-    <div className="figure-controls">
-      <button className="round" aria-label="Previous visualization" onClick={() => move(-1)}>
-        <ChevronLeft size={17} />
-      </button>
-      <span aria-live="polite">
-        <span className="plot-number">
-          0{index + 1} <i>/</i> 05
-        </span>
-        {shapes[index].title}
-      </span>
-      <button className="round" aria-label="Next visualization" onClick={() => move(1)}>
-        <ChevronRight size={17} />
-      </button>
-    </div>
-  )
+  function hover(e: PointerEvent<HTMLDivElement>) {
+    const r = e.currentTarget.getBoundingClientRect()
+    choose(Math.max(0, Math.min(steps - 1, Math.floor(((e.clientX - r.x) / r.width) * steps))))
+  }
+  function controls(large: boolean) {
+    return (
+      <div className="sequence">
+        <div className="figure-controls">
+          <button className="round" aria-label="Previous visualization" onClick={() => move(-1)}>
+            <ChevronLeft size={17} />
+          </button>
+          <span aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+            <span className="plot-number">
+              0{index + 1} <i>/</i> 0{steps}
+            </span>
+            {shapes[index].title}
+          </span>
+          <button className="round" aria-label="Next visualization" onClick={() => move(1)}>
+            <ChevronRight size={17} />
+          </button>
+        </div>
+        <div
+          className="timeline"
+          role="slider"
+          aria-label="Choose visualization"
+          aria-valuemin={1}
+          aria-valuemax={steps}
+          aria-valuenow={index + 1}
+          aria-valuetext={shapes[index].title}
+          tabIndex={0}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            explore(true)
+            hover(e)
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse' || e.buttons) {
+              explore(true)
+              hover(e)
+            }
+          }}
+          onPointerUp={() => explore(false)}
+          onPointerCancel={() => explore(false)}
+          onPointerLeave={() => explore(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') choose(Math.max(0, index - 1))
+            else if (e.key === 'ArrowRight' || e.key === 'ArrowUp')
+              choose(Math.min(steps - 1, index + 1))
+            else if (e.key === 'Home') choose(0)
+            else if (e.key === 'End') choose(steps - 1)
+            else return
+            e.preventDefault()
+          }}
+        >
+          {shapes.map(({ title }, i) => (
+            <span key={title} title={title} className={i === index ? 'selected' : ''}>
+              {i === index && !large && automatic && <span ref={fill} className="elapsed" />}
+            </span>
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
-    <figure ref={el} className="figure">
+    <figure
+      ref={el}
+      className="figure"
+      aria-label="Interactive mathematical figures"
+      onFocusCapture={(e) => {
+        if (!expanded && e.target.matches(':focus-visible') && e.target.closest('.sequence,canvas'))
+          pause(true)
+      }}
+    >
       <div className="fig-grid" />
       <div className="fiducials" aria-hidden="true">
         <i />
@@ -183,9 +397,19 @@ export function Figure({ reduced }: { reduced: boolean }) {
         <i />
         <i />
       </div>
-      <Surface index={index} reduced={reduced} expanded={false} />
+      <Surface index={index} reduced={reduced} move={move} tick={tick} onDrag={drag} />
       <figcaption>
-        {controls}
+        {!reduced && (
+          <button
+            className="round toggle-cycle"
+            aria-label={paused ? 'Play visualizations' : 'Pause visualizations'}
+            title={paused ? 'Play' : 'Pause'}
+            onClick={() => pause(!paused)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
+        )}
+        {controls(false)}
         <button
           className="round expand"
           aria-label="Expand visualization"
@@ -196,14 +420,23 @@ export function Figure({ reduced }: { reduced: boolean }) {
         </button>
       </figcaption>
       {expanded && (
-        <Overlay name="Interactive geometry" close={() => setExpanded(false)}>
+        <Overlay name="Interactive geometry" close={dismiss}>
           <div className="inspector">
-            <Surface index={index} reduced={reduced} expanded />
-            {controls}
+            <Surface index={index} reduced={reduced} expanded move={move} />
+            {controls(true)}
             <p>{shapes[index].description}</p>
-            <small>
-              <Move3d size={18} /> Drag or use arrow keys to adjust the view.
-            </small>
+            {studies[index] && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  dismiss()
+                  open(studies[index][0])
+                }}
+              >
+                {studies[index][1]}
+                <ArrowUpRight size={16} />
+              </button>
+            )}
           </div>
         </Overlay>
       )}

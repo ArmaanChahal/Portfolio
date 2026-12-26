@@ -222,6 +222,11 @@ test('compact layouts keep the plot, menus and diagrams within the viewport', as
   for (const width of widths) {
     await page.setViewportSize({ width, height: 760 })
     await overflow(page)
+    await button(page, 'Résumés').click()
+    const menu = (await page.locator('.resume-menu .downloads').boundingBox())!
+    expect(menu.x).toBeGreaterThanOrEqual(0)
+    expect(menu.x + menu.width).toBeLessThanOrEqual(width)
+    await page.keyboard.press('Escape')
     const r = await page.locator('.figure>.plot').boundingBox()
     const h = await page.locator('h1').boundingBox()
     expect(r!.x + r!.width).toBeLessThanOrEqual(width + 1)
@@ -261,4 +266,114 @@ test('finds roles and copies the same email as the structured profile', async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(json.email)
   expect(json.projects).toHaveLength(7)
   expect(json.education.graduation).toBe('December 2027')
+})
+
+test('automatic figures advance, pause, resume and loop without any next clicks', async ({ page }) => {
+  const caption = page.locator('figcaption')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const stop = button(page, 'Pause visualizations')
+  await expect(stop).toBeVisible()
+  await expect(caption).toContainText('Neural network', { timeout: 11500 })
+  await stop.click()
+  await expect(button(page, 'Play visualizations')).toBeVisible()
+  const control = caption.getByRole('slider')
+  await control.press('End')
+  await expect(caption).toContainText('Geometric initials')
+  await page.clock.install()
+  await page.clock.runFor(7500)
+  await expect(caption).toContainText('Geometric initials')
+  await button(page, 'Play visualizations').click()
+  await expect(caption).toContainText('Probability surface', { timeout: 11000 })
+})
+test('the track previews by pointer, supports keyboard navigation and respects reduced motion', async ({
+  page,
+}) => {
+  const caption = page.locator('figcaption'),
+    track = caption.getByRole('slider')
+  await expect(page.locator('.elapsed')).toHaveCount(0)
+  const box = (await track.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2)
+  await expect(track).toHaveAttribute('aria-valuenow', '4')
+  await expect(caption).toContainText('Distributed network')
+  await track.press('ArrowLeft')
+  await expect(caption).toContainText('Efficient frontier')
+  await button(page, 'Expand visualization').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Equity research' }).click()
+  await expect(page.locator('dialog h2')).toContainText('Quantitative Equity Research')
+  await close(page)
+  await page.locator('.intro').getByRole('button', { name: 'neural networks' }).click()
+  await expect(page.locator('dialog h2')).toHaveText('AI Clinic')
+})
+test('the static profile, metadata and logo use the short name', async ({ page }) => {
+  await expect(page).toHaveTitle(/^Armaan Chahal /)
+  await expect(page.locator('h1')).toHaveAccessibleName('Armaan Chahal')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/Portfolio/ac.svg')
+  const files = await page.evaluate(async () =>
+    Promise.all(
+      ['./', './resume.json', './portfolio.md', './llms.txt'].map(async (file) =>
+        (await fetch(file)).text(),
+      ),
+    ),
+  )
+  expect(files.every((s) => s.includes('Armaan Chahal') && !s.toLowerCase().includes('singh'))).toBe(
+    true,
+  )
+})
+test('dragging on the frontier moves risk and updates the allocation', async ({ page }) => {
+  await page.locator('#lab').scrollIntoViewIfNeeded()
+  const chart = page.locator('#lab .frontier-chart')
+  await expect(chart).toBeVisible()
+  await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const r = (await chart.boundingBox())!
+  const risk = page.getByRole('slider', { name: 'Risk tolerance' })
+  await page.mouse.move(r.x + r.width * 0.25, r.y + r.height * 0.5)
+  await page.mouse.down()
+  await expect.poll(async () => Number(await risk.inputValue())).toBeLessThan(35)
+  await page.mouse.move(r.x + r.width * 0.93, r.y + r.height * 0.55, { steps: 5 })
+  await page.mouse.up()
+  await expect(risk).toHaveValue('100')
+  await overflow(page)
+})
+test('touch swipes step through figures while vertical gestures leave them in place', async ({
+  page,
+}) => {
+  const el = page.locator('.figure canvas')
+  async function swipe(dx: number, dy: number) {
+    await el.dispatchEvent('pointerdown', {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 146,
+      clientY: 320,
+    })
+    await el.dispatchEvent('pointerup', {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 146 + dx,
+      clientY: 320 + dy,
+    })
+  }
+  await swipe(-105, 8)
+  await expect(page.locator('figcaption')).toContainText('Neural network')
+  await swipe(-20, 150)
+  await expect(page.locator('figcaption')).toContainText('Neural network')
+  await swipe(105, 1)
+  await expect(page.locator('figcaption')).toContainText('Probability surface')
+})
+
+test('topic previews and artwork lead into their matching studies', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const caption = page.locator('figcaption')
+  for (const [name, figure] of [
+    ['distributed systems', 'Distributed network'],
+    ['neural networks', 'Neural network'],
+    ['equity signals', 'Efficient frontier'],
+  ]) {
+    await page.locator('.intro').getByRole('button', { name }).hover()
+    await expect(caption).toContainText(figure)
+  }
+  await page.getByRole('link', { name: 'View projects' }).click()
+  await page.locator('.spotlight .preview-art').scrollIntoViewIfNeeded()
+  const r = (await page.locator('.spotlight .preview-art').boundingBox())!
+  await page.mouse.click(r.x + r.width * 0.4, r.y + r.height / 2)
+  await expect(page.locator('dialog h2')).toContainText('Quantitative Equity Research')
 })

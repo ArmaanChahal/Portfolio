@@ -1,6 +1,6 @@
-# Armaan Singh Chahal
+# Armaan Chahal
 
-Engineering at the intersection of mathematics and computation.
+I study computing science at SFU. I build distributed systems, train neural networks and test equity signals.
 
 armaanchahal1501@gmail.com · Vancouver, BC · https://github.com/ArmaanChahal · https://www.linkedin.com/in/armaanchahal/
 

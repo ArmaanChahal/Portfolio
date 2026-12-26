@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import {
   Plus,
   Minus,
@@ -7,13 +7,9 @@ import {
   CodeXml,
   ChartSpline,
   Network,
-  Layers,
-  FlaskConical,
-  RadioTower,
   BrainCircuit,
   BookOpen,
   Braces,
-  Pi,
   MapPin,
 } from 'lucide-react'
 import {
@@ -30,11 +26,11 @@ import {
 } from '../data'
 import { Preview } from '../art/Preview'
 import { Brand } from './UI'
-const Demo = lazy(() => import('../lab/Experiments').then((m) => ({ default: m.Experiment })))
+// Load each experiment only when a reader approaches the lab.
+type LabDemo = (typeof import('../lab/Experiments'))['Experiment']
 type Open = (id: ProjectId) => void
 type Jump = (id: string) => void
 type Main = { open: Open; job: Jump; puzzle: () => void }
-const viewIcons = [Layers, CodeXml, ChartSpline, Network]
 
 export function Work({
   lens,
@@ -51,8 +47,7 @@ export function Work({
       <div className="section-heading introduce">
         <h2>Selected projects</h2>
         <div className="filters" role="group" aria-label="Filter work">
-          {perspectives.map((v, i) => {
-            const Icon = viewIcons[i]
+          {perspectives.map((v) => {
             return (
               <button
                 key={v}
@@ -62,7 +57,6 @@ export function Work({
                 }}
                 aria-pressed={v === lens}
               >
-                <Icon size={16} />
                 {v}
               </button>
             )
@@ -112,7 +106,11 @@ export function Work({
           <Preview id={featured.id} />
           <h3>{featured.title}</h3>
           <p>{featured.overview}</p>
-          <button className="text-button" onClick={() => open(featured.id)}>
+          <button
+            className="text-button"
+            aria-label={'Open case study for ' + featured.title}
+            onClick={() => open(featured.id)}
+          >
             Open case study <BookOpen size={17} />
           </button>
         </div>
@@ -268,40 +266,39 @@ export function Experience({
   )
 }
 const experiments = [
-  ['equity', 'Efficient frontier', ChartSpline],
-  ['store', 'Replica failures', RadioTower],
-  ['execution', 'Order execution', FlaskConical],
+  ['equity', 'Efficient frontier'],
+  ['store', 'Replica failures'],
+  ['execution', 'Order execution'],
 ] as const
 
 export function Lab({ open }: { open: Open }) {
   const [active, select] = useState(0),
-    [ready, set] = useState(false)
+    [Demo, set] = useState<LabDemo | null>(null)
   const id = experiments[active][0]
   const observe = useCallback(
     (el: HTMLElement | null) => {
-      if (!el || ready) return
+      if (!el || Demo) return
       const io = new IntersectionObserver(
         ([e]) => {
           if (e.isIntersecting) {
-            set(true)
+            import('../lab/Experiments').then((m) => set(() => m.Experiment))
             io.disconnect()
           }
         },
-        { rootMargin: '380px' },
+        { rootMargin: '850px' },
       )
       io.observe(el)
       return () => io.disconnect()
     },
-    [ready],
+    [Demo],
   )
   return (
     <section id="lab" tabIndex={-1} className="wrap chapter lab-section" ref={observe}>
       <div className="section-heading introduce">
         <h2>Research lab</h2>
         <div className="filters" role="group" aria-label="Experiments">
-          {experiments.map(([, title, Icon], i) => (
+          {experiments.map(([, title], i) => (
             <button key={title} aria-pressed={i === active} onClick={() => select(i)}>
-              <Icon size={16} />
               {title}
             </button>
           ))}
@@ -312,19 +309,21 @@ export function Lab({ open }: { open: Open }) {
           <h3>
             {
               [
-                'How much risk fits the portfolio?',
-                'Can the cluster still accept writes?',
-                'How fast should an order trade?',
+                'Portfolio risk and trading costs',
+                'Read and write quorums',
+                'Trading costs by execution strategy',
               ][active]
             }
           </h3>
-          <span className="synthetic">Synthetic data</span>
+          <span className="synthetic">{id === 'store' ? 'Five simulated nodes' : 'Synthetic data'}</span>
         </div>
         <div className="lab-area">
-          {ready && (
-            <Suspense fallback={<p>Preparing model…</p>}>
-              <Demo key={id} id={id} />
-            </Suspense>
+          {Demo ? (
+            <Demo key={id} id={id} />
+          ) : (
+            <div className="lab-preview">
+              <Preview id={id} />
+            </div>
           )}
         </div>
         <button className="text-button" onClick={() => open(id)}>
@@ -362,7 +361,15 @@ function SkillMap({ open, job }: Pick<Main, 'open' | 'job'>) {
       <div className="toolset">
         <div className="tags" aria-label="Technologies">
           {skills[domain].items.map((v) => (
-            <button aria-pressed={item === v} key={v} onClick={() => set(v)}>
+            <button
+              aria-pressed={item === v}
+              key={v}
+              onClick={() => set(v)}
+              onFocus={() => set(v)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') set(v)
+              }}
+            >
               {v}
             </button>
           ))}
@@ -383,9 +390,7 @@ function SkillMap({ open, job }: Pick<Main, 'open' | 'job'>) {
               </button>
             ))}
             {course && <p>{course} · SFU coursework</p>}
-            {!work.length && !roles.length && !course && (
-              <p>Listed in my technical skills. I haven’t published a case study for {item} here.</p>
-            )}
+            {!work.length && !roles.length && !course && <p>No linked project for {item} yet.</p>}
           </div>
         </div>
       </div>
@@ -396,7 +401,7 @@ export function About({ open, job, puzzle }: Main) {
   return (
     <section className="wrap chapter" id="about" tabIndex={-1}>
       <div className="section-heading introduce">
-        <h2>About me</h2>
+        <h2>Education and skills</h2>
       </div>
       <div className="bio">
         <div>
@@ -433,17 +438,11 @@ export function About({ open, job, puzzle }: Main) {
           </details>
         </div>
         <div className="math">
-          <div className="label">
-            <Pi size={19} />
-            Regional Mathematical Olympiad
-          </div>
-          <h3>
-            Round 3 <span>·</span> India, 2019
-          </h3>
+          <h3>Regional Mathematical Olympiad</h3>
           <p>{education.olympiad}</p>
           <p>
-            One question I like asking in both mathematics and software is what stays true when the
-            inputs change. The same idea comes up when a node fails or a portfolio is rebalanced.
+            The five servers in my key-value store gave me an idea for a counting problem. In six hops,
+            how many routes bring a request back to its starting point?
           </p>
           <button className="text-button" onClick={puzzle}>
             Try a counting problem <Braces size={18} />

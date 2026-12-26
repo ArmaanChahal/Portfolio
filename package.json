@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": {"node": ">=22.16"},
+  "engines": {
+    "node": ">=22.16"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node --import tsx scripts/prerender.tsx",
@@ -13,12 +15,13 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.2.5",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "lucide-react": "^0.525.0",
     "motion": "^12.23.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
+    "@fontsource-variable/ibm-plex-sans": "^5.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

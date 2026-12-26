@@ -72,7 +72,15 @@ function Pipeline({ id }: { id: 'clinic' | 'compiler' }) {
     <div className="pipeline">
       <div>
         {steps.map(([title, Icon], i) => (
-          <button key={title} onClick={() => select(i)} aria-pressed={i === stage}>
+          <button
+            key={title}
+            onClick={() => select(i)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') select(i)
+            }}
+            onFocus={() => select(i)}
+            aria-pressed={i === stage}
+          >
             <Icon size={25} />
             {title}
           </button>
@@ -102,19 +110,26 @@ export default function Study({
     [copyFallback, fallback] = useState(false)
   const next = projects[(projects.indexOf(p) + 1) % projects.length].id
   const url = location.href
+  const headings: Record<ProjectId, string> = {
+    equity: 'Separating alpha from sector exposure',
+    ticks: 'Matching asynchronous trades and quotes',
+    store: 'Reconciling stale replicas',
+    clinic: 'Keeping preprocessing consistent',
+    execution: 'Balancing market impact and price risk',
+    compiler: 'Checking for prediction drift',
+    federated: 'Training across uneven datasets',
+  }
   const visual = p.id === 'clinic' || p.id === 'compiler'
   return (
     <article className="study">
-      <span className={'status ' + (p.developing ? 'ongoing' : '')}>
-        {p.developing ? 'In development' : p.id === 'federated' ? 'Research completed' : 'Implemented'}
-      </span>
       <h2>{p.title}</h2>
       <p className="lead">{p.overview}</p>
-      <div className="tags">
-        {p.tech.map((t) => (
-          <span key={t}>{t}</span>
-        ))}
-      </div>
+      <p className="tools-used">
+        <span className={'status ' + (p.developing ? 'ongoing' : '')}>
+          {p.developing ? 'In development' : p.id === 'federated' ? 'Research completed' : 'Implemented'}
+        </span>{' '}
+        · {p.tech.join(' · ')}
+      </p>
       <div className="instrument">
         <div className="bench">
           <h3>{demoTitles[p.id]}</h3>
@@ -132,9 +147,9 @@ export default function Study({
         )}
       </div>
       {[
-        'Problem',
+        headings[p.id],
         'Architecture',
-        'Engineering trade-off',
+        'Design trade-off',
         'Implementation',
         p.developing ? 'Development status' : 'Results',
       ].map((title, i) => (

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { animate } from 'motion/mini'
-import { Menu, Search, MapPin, UserRound, LayoutGrid, Activity, Pause, Play } from 'lucide-react'
+import { Menu, Search, MapPin, ArrowDown, Activity, Pause, Play } from 'lucide-react'
 import { profile, jobs, projectById, projects, type Lens, type ProjectId } from './data'
 import { Mark, Brand, Socials, Clock, ResumeMenu, Overlay, Email, Downloads } from './components/UI'
 import { Figure } from './art/Figure'
@@ -21,10 +21,29 @@ export default function App() {
   const [active, setActive] = useState('Overview')
   const [reduce, toggle] = useState(false)
   const [expanded, setExpanded] = useState<string[]>([])
+  const [highlight, preview] = useState<number | null>(null)
   const [notice, notify] = useState('')
   const bar = useRef<HTMLDivElement>(null)
   const suppressMotion = useRef(false)
+  function topic(title: string, id: ProjectId, position: number) {
+    return (
+      <button
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') preview(position)
+        }}
+        onPointerLeave={() => preview(null)}
+        onFocus={(e) => {
+          if (e.target.matches(':focus-visible')) preview(position)
+        }}
+        onBlur={() => preview(null)}
+        onClick={() => openProject(id)}
+      >
+        {title}
+      </button>
+    )
+  }
   function openProject(id: ProjectId) {
+    preview(null)
     if (readHash()) history.replaceState(null, '', '#project/' + id)
     else history.pushState({ project: true }, '', '#project/' + id)
     setPanel(id)
@@ -155,7 +174,7 @@ export default function App() {
               e.preventDefault()
               jump('overview')
             }}
-            aria-label="Armaan Singh Chahal, home"
+            aria-label="Armaan Chahal, home"
           >
             <Mark />
           </a>
@@ -172,7 +191,6 @@ export default function App() {
               <kbd>⌘ K</kbd>
             </button>
             <button className="recruit" onClick={() => setPanel('summary')}>
-              <UserRound size={16} />
               Recruiter view
             </button>
             <button aria-label="Open menu" className="burger" onClick={() => setPanel('menu')}>
@@ -195,10 +213,14 @@ export default function App() {
               <h1 aria-label={profile.name}>
                 <span>Armaan</span>
                 <span>
-                  Singh Chahal<span className="period">.</span>
+                  Chahal<span className="period">.</span>
                 </span>
               </h1>
-              <p>{profile.headline}</p>
+              <p>
+                I study computing science at SFU. I build {topic('distributed systems', 'store', 3)},
+                train {topic('neural networks', 'clinic', 1)} and test{' '}
+                {topic('equity signals', 'equity', 2)}.
+              </p>
               <div className="actions">
                 <a
                   className="btn primary"
@@ -219,14 +241,13 @@ export default function App() {
                   }}
                   onPointerLeave={(e) => (e.currentTarget.style.translate = '')}
                 >
-                  <LayoutGrid size={17} />
-                  View projects
+                  View projects <ArrowDown size={17} />
                 </a>
                 <ResumeMenu />
                 <Socials />
               </div>
             </div>
-            <Figure reduced={reduce} />
+            <Figure highlight={highlight} reduced={reduce} blocked={panel !== null} open={openProject} />
           </div>
           <div className="highlights">
             <div className="wrap">
@@ -272,13 +293,7 @@ export default function App() {
       <footer id="contact" className="wrap" tabIndex={-1}>
         <div className="contact-main introduce">
           <div>
-            <div className="label">
-              <span className="line" />
-              Contact
-            </div>
-            <h2>
-              Get in touch<span className="period">.</span>
-            </h2>
+            <h2>Contact</h2>
             <Email />
             <Socials />
           </div>

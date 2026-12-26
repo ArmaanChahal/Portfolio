@@ -1,6 +1,8 @@
-# Armaan Singh Chahal
+# Armaan Chahal
 
-A personal portfolio about software engineering, machine learning and quantitative research. The opening graphic is a three-component Gaussian mixture. Drag it, use the arrow keys, or open the inspector to see how each of the five views is constructed. Press Home while the plot has focus to reset the orientation.
+A personal portfolio about software engineering, machine learning and quantitative research. Five mathematical figures rotate every 6.4 seconds while in view. Move across the segmented track to choose one, swipe left or right on a phone or use the arrow buttons. The playback control pauses the sequence. A reduced-motion preference disables automatic changes.
+
+Hover over a project in the introduction to preview its model. Sample the Gaussian surface, trace a neuron’s connections, compare risk and return or choose a primary server on the ring. In the enlarged view, drag to adjust the model, use the arrow keys or press Home to reset the orientation. In the lab, drag across the frontier to update the portfolio weights.
 
 Use **Ctrl / Cmd + K** to find a project, employer, résumé or contact action. Each case has a shareable fragment, such as `#project/store`. Recruiter view collects roles, achievements and both PDF downloads in one place. The research lab runs entirely in the browser.
 
@@ -40,10 +42,10 @@ For an independent preview at a domain root, use `PUBLIC_BASE=/ npm run build` a
 - `src/components/` contains the timeline, technology map, views, case studies, lab navigation, recruiter summary and command menu.
 - `src/lab/models.ts` implements the small teaching models. The frontier samples constrained weights in increments of 1/90 and deducts a one-way turnover cost. The five-server ring models single-writer replication with two acknowledgments, repair and hinted handoff. Four execution schedules share the same simulated price paths. The workstation and federated learning comparison use generated observations.
 - `scripts/prerender.tsx` generates HTML, JSON-LD, `resume.json`, `portfolio.md` and `llms.txt` from the same source. The footer includes direct résumé links that work without JavaScript.
-- `public/` contains the sanitized PDF downloads, the ASC icon, social artwork, organization marks and notices. Keep the original private résumés and employer material outside this repository.
+- `public/` contains the sanitized PDF downloads, the AC icon, social artwork, organization marks and notices. Keep the original private résumés and employer material outside this repository.
 
 All lab data is synthetic. Simulation output is separate from project measurements, clinical evidence and production performance. The distributed store and execution simulator remain in development.
 
 ## Credits
 
-Geist and JetBrains Mono are self-hosted. See [third-party notices](public/THIRD-PARTY-NOTICES.txt) for package and font licenses. Microsoft’s four-square mark is drawn in SVG. The other organization marks come from [RBC Borealis](https://rbcborealis.com/wp-content/uploads/2024/10/cropped-rbc-borealis-favicon_908091.png?w=192), [BCI](https://www.bci.ca/wp-content/uploads/2026/02/cropped-BCI-logo.png), [Wilfrid Laurier University](https://www.wlu.ca/apple-touch-icon.png) and [CJSF](https://www.cjsf.ca/sites/default/files/logo_1_0.png). Each belongs to its respective owner.
+Bricolage Grotesque, IBM Plex Sans and JetBrains Mono are self-hosted. See [third-party notices](public/THIRD-PARTY-NOTICES.txt) for package and font licenses. Microsoft’s four-square mark is drawn in SVG. The other organization marks come from [RBC Borealis](https://rbcborealis.com/wp-content/uploads/2024/10/cropped-rbc-borealis-favicon_908091.png?w=192), [BCI](https://www.bci.ca/wp-content/uploads/2026/02/cropped-BCI-logo.png), [Wilfrid Laurier University](https://www.wlu.ca/apple-touch-icon.png) and [CJSF](https://www.cjsf.ca/sites/default/files/logo_1_0.png). Each belongs to its respective owner.

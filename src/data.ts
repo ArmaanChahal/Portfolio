@@ -1,11 +1,12 @@
 export const profile = {
-  name: 'Armaan Singh Chahal',
+  name: 'Armaan Chahal',
   location: 'Vancouver, BC',
   email: 'armaanchahal1501@gmail.com',
   github: 'https://github.com/ArmaanChahal',
   linkedin: 'https://www.linkedin.com/in/armaanchahal/',
   url: 'https://armaanchahal.github.io/Portfolio/',
-  headline: 'Engineering at the intersection of mathematics and computation.',
+  headline:
+    'I study computing science at SFU. I build distributed systems, train neural networks and test equity signals.',
 }
 export const resumes = [
   { label: 'Software Engineering / ML', file: 'Armaan-Chahal-Engineering.pdf' },

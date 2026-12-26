@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Copy, Download, FileText, Github, Linkedin, Mail, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, Download, Github, Linkedin, Mail, X } from 'lucide-react'
 import { profile, resumes } from '../data'
 
 export function Mark() {
   return (
-    <svg className="mark" viewBox="0 0 86 30" aria-hidden="true">
+    <svg className="mark" viewBox="0 0 64 32" aria-hidden="true">
       <path
-        d="M3 26 15 4l11 22H12m39-22H36c-9 0-9 11-1 11h8c8 0 8 11-1 11H30M76 4H65c-14 0-14 22 0 22h10"
+        d="M3 28 16 4 29 28H14 M52 4H43A12 12 0 0 0 43 28H52"
         fill="none"
         stroke="currentColor"
         strokeWidth="4.4"
         strokeLinejoin="round"
         strokeLinecap="square"
       />
-      <circle cx="83" cy="25.5" r="2.9" fill="var(--mint)" />
+      <circle cx="60.5" cy="27.5" r="2.9" fill="var(--mint)" />
     </svg>
   )
 }
@@ -119,7 +119,6 @@ export function ResumeMenu() {
       }}
     >
       <button ref={button} className="btn" aria-expanded={open} onClick={() => set(!open)}>
-        <FileText size={17} />
         Résumés
         <ChevronDown size={15} />
       </button>

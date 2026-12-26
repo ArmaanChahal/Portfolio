@@ -1,8 +1,7 @@
 /* Interactive figures and case studies */
 .instrument {
   background: #0e1616;
-  border-radius: 12px;
-  border: 1px solid #2a3835;
+  border-block: 1px solid var(--line);
   padding: 28px 4%;
   container-type: inline-size;
 }
@@ -21,9 +20,8 @@
 .synthetic,
 .status {
   color: var(--gold);
-  font: 0.76rem var(--mono);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  font: 0.9rem var(--mono);
+  letter-spacing: 0;
 }
 .status {
   color: var(--mint);
@@ -260,13 +258,13 @@ td i {
 .experiment th:first-child {
   text-align: left;
   font:
-    0.95rem Geist,
+    0.95rem Plex,
     sans-serif;
 }
 .experiment th,
 .experiment th:first-child {
   font:
-    0.86rem Geist,
+    0.86rem Plex,
     sans-serif;
   color: var(--muted);
 }
@@ -348,12 +346,10 @@ td i {
   font-size: 1.1rem;
   max-width: 42em;
 }
-.study .tags {
-  margin-block: 20px 30px;
-}
-.study .tags span {
-  padding: 6px 9px;
-  font-size: 0.775rem;
+.study .tools-used {
+  margin-block: 15px 28px;
+  font: 0.85rem/1.8 var(--mono);
+  color: #b6c8c2;
 }
 .study .instrument {
   margin-bottom: 26px;
@@ -396,9 +392,8 @@ td i {
   position: relative;
   font-size: 0.9rem;
   color: var(--muted);
-  border: 1px solid #35423f;
+  border-bottom: 1px solid var(--line);
   padding: 16px 4px;
-  border-radius: 7px;
 }
 .pipeline button:not(:last-child):after {
   content: '';
@@ -411,7 +406,7 @@ td i {
 }
 .pipeline [aria-pressed='true'] {
   color: var(--mint);
-  background: #193229;
+
   border-color: var(--mint);
 }
 .pipeline p {
@@ -512,4 +507,16 @@ td i {
   .experiment td {
     overflow-wrap: anywhere;
   }
+}
+.frontier-chart {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.frontier-guide {
+  color: var(--muted);
+  display: block;
+  font-size: 0.84rem;
+  text-align: center;
+  margin-top: -4px;
+  margin-bottom: 20px;
 }

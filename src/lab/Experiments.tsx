@@ -1,4 +1,4 @@
-import { useId, useMemo, useReducer, useState } from 'react'
+import { useId, useMemo, useReducer, useState, type PointerEvent } from 'react'
 import { RefreshCw, RotateCcw } from 'lucide-react'
 import {
   assets,
@@ -98,18 +98,38 @@ function Grid() {
 export function FrontierChart({
   points,
   selected,
+  change,
 }: {
   points: ReturnType<typeof efficient>
   selected: Allocation
+  change: (risk: number) => void
 }) {
   const x = (a: Allocation) => 56 + ((a.vol - 0.04) / 0.24) * 414,
     y = (a: Allocation) => 220 - ((a.net - 0.03) / 0.1) * 200
+  // Convert screen coordinates back into SVG units before inverting the volatility scale.
+  const trace = (event: PointerEvent<SVGSVGElement>) => {
+    const transform = event.currentTarget.getScreenCTM()
+    if (!transform) return
+    const { x: position } = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      transform.inverse(),
+    )
+    const lo = x(points.edge[0]),
+      hi = x(points.edge.at(-1)!)
+    if (hi > lo) change(Math.max(0, Math.min(100, Math.round((100 * (position - lo)) / (hi - lo)))))
+  }
   const d = points.edge.map((a) => x(a).toFixed(2) + ',' + y(a).toFixed(2)).join(' ')
   const cx = x(selected),
     cy = y(selected)
   return (
     <svg
-      className="chart"
+      className="chart frontier-chart"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId)
+        trace(event)
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) trace(event)
+      }}
       viewBox="0 0 500 265"
       role="img"
       aria-label={
@@ -154,7 +174,8 @@ export function Frontier() {
       <div className="lab-grid">
         <div>
           <small>Net return vs. annual volatility</small>
-          <FrontierChart points={points} selected={best} />
+          <FrontierChart points={points} selected={best} change={R} />
+          <span className="frontier-guide">Drag across the chart or adjust risk tolerance.</span>
           <div className="readouts" aria-live="polite">
             <Metric label="Net return" text={pct(best.net)} />
             <Metric label="Volatility" text={pct(best.vol)} />

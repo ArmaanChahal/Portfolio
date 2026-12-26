@@ -12,7 +12,7 @@ import {
   tape,
   train,
 } from '../src/lab/models'
-import { density, minWeight, twoAssets } from '../src/art/geometry'
+import { density, minWeight, twoAssets, weightAtVolatility, initialPath } from '../src/art/geometry'
 import { order, projects, jobs } from '../src/data'
 it('the Gaussian mixture integrates to unit probability', () => {
   let s = 0
@@ -123,4 +123,19 @@ it('exposes seven unique case studies and keeps incoming roles free of conjectur
       .sort(),
   ).toEqual(['execution', 'store'])
   expect(jobs.filter((j) => j.incoming).every((j) => !j.details.length)).toBe(true)
+})
+it('maps hovered volatility back to a valid point on the efficient branch', () => {
+  for (const w of [minWeight, 0.25, 0.5, 0.78, 1]) {
+    expect(weightAtVolatility(twoAssets(w)[0])).toBeCloseTo(w, 6)
+  }
+  expect(weightAtVolatility(0)).toBeCloseTo(minWeight, 6)
+  expect(weightAtVolatility(0.35)).toBeCloseTo(1, 6)
+})
+it('keeps both strokes of the AC mark continuous across the corners', () => {
+  for (let i = 0; i < 2; i++) {
+    const points = Array.from({ length: 501 }, (_, j) => initialPath(i, j / 500))
+    expect(
+      points.every(([x, y], k) => !k || Math.hypot(x - points[k - 1][0], y - points[k - 1][1]) < 2),
+    ).toBe(true)
+  }
 })

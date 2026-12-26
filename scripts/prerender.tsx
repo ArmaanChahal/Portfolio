@@ -99,7 +99,7 @@ const jsonLd = {
   },
 }
 const raw = await readFile('dist/index.html', 'utf8')
-const base = raw.match(/href="([^"]*)asc.svg"/)?.[1] ?? '/Portfolio/'
+const base = raw.match(/href="([^"]*)ac.svg"/)?.[1] ?? '/Portfolio/'
 const fonts = (await readdir('dist/assets'))
   .filter((n) => n.endsWith('.woff2'))
   .map(

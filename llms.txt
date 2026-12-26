@@ -1,4 +1,4 @@
-# Armaan Singh Chahal
+# Armaan Chahal
 
 > Portfolio of a computing science student in Vancouver, BC. The experiments use synthetic data. Development targets and incoming roles are explicitly labelled.
 
