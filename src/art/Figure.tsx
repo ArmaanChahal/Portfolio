@@ -1,3 +1,4 @@
+import { backdrop } from './backdrop'
 import { useEffect, useRef, useState, type MutableRefObject, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, Expand, RotateCcw, Pause, Play, ArrowUpRight } from 'lucide-react'
 import { defaultCamera, shapes, pointOn, type Point } from './geometry'
@@ -41,12 +42,32 @@ type SurfaceProps = {
 }
 function Surface({ index, reduced, expanded = false, move, tick, onDrag }: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const baked = useRef<ImageBitmap | undefined>(undefined)
+  useEffect(
+    () => () => {
+      baked.current?.close()
+      baked.current = undefined
+    },
+    [],
+  )
   const camera = useRef({ ...defaultCamera }),
     previous = useRef(index)
   const cursor = useRef<Point | undefined>(undefined)
   const drag = useRef<{ x: number; y: number; swipe: boolean } | null>(null)
   const redraw = useRef<(invalidate?: boolean) => void>(() => {})
   const [ready, setReady] = useState(false)
+  const [view, setView] = useState(0)
+  const slice = useRef(0.1)
+  const [x, setX] = useState(0.1)
+  const densityView = expanded && index === 0
+  const layer = densityView ? view : 0
+  function cut(value: number) {
+    const next = Math.round(Math.max(-3.4, Math.min(3.4, value)) * 100) / 100
+    slice.current = next
+    setX(next)
+    cursor.current = undefined
+    redraw.current()
+  }
   useEffect(() => {
     const el = canvas.current!,
       ctx = el.getContext('2d')
@@ -62,17 +83,36 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
       cursor.current = undefined
     }
     // Cache the expensive surface and composite its moving sample separately.
-    let cache: HTMLCanvasElement | undefined
-    import('./renderer')
-      .then(({ paint, morph, inspectDensity }) => {
-        if (disposed) return
+    const controller = new AbortController()
+    const scale = () => (Math.min(2.25, window.devicePixelRatio || 1) * el.clientWidth) / 760
+    const ratioAtStart = scale()
+    const initial = () =>
+      camera.current.yaw === defaultCamera.yaw && camera.current.tilt === defaultCamera.tilt
+    const prepare =
+      index === 0 && !layer && initial() && baked.current?.width !== Math.round(760 * ratioAtStart)
+    let cache: HTMLCanvasElement | ImageBitmap | undefined
+    Promise.all([
+      import('./renderer'),
+      densityView ? import('./Contours') : Promise.resolve(null),
+      prepare ? backdrop(ratioAtStart, controller.signal) : undefined,
+    ])
+      .then(([{ paint, transition, inspectDensity, sweep }, cross, bitmap]) => {
+        if (disposed) {
+          bitmap?.close()
+          return
+        }
+        if (bitmap) {
+          baked.current?.close()
+          baked.current = bitmap
+        }
         const start = performance.now()
-        let morphing = !reduced && old !== index
+        let morph =
+          !reduced && old !== index ? transition(old, index, camera.current, baked.current) : null
         const draw = (now: number) => {
           if (disposed) return
           raf = 0
           last = now
-          const ratio = (Math.min(2.25, window.devicePixelRatio || 1) * el.clientWidth) / 760
+          const ratio = scale()
           if (!ratio) return
           if (el.width !== Math.round(760 * ratio)) {
             el.width = Math.round(760 * ratio)
@@ -82,23 +122,30 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
           ctx.clearRect(0, 0, 762, 512)
           const t = Math.max(0, Math.min(1, (now - start) / 690))
-          if (morphing && t < 1) {
-            morph(ctx, old, index, camera.current, t * t * (3 - 2 * t))
+          if (morph && t < 1) {
+            morph(ctx, t * t * (3 - 2 * t))
             raf = requestAnimationFrame(draw)
             return
           }
-          morphing = false
+          morph = null
           if (index === 0) {
+            if (!layer && initial() && baked.current?.width === el.width) cache = baked.current
             if (!cache) {
               cache = document.createElement('canvas')
               cache.width = el.width
               cache.height = el.height
               const layer = cache.getContext('2d')!
               layer.scale(ratio, ratio)
-              paint(layer, index, camera.current)
+              if (cross && view === 1) cross.plotContours(layer)
+              else if (cross && view === 2) cross.plotProfiles(layer)
+              else paint(layer, index, camera.current)
             }
             ctx.drawImage(cache, 0, 0, 760, 510)
-            if (cursor.current) inspectDensity(ctx, camera.current, cursor.current)
+            if (cross && view === 1) cross.contourProbe(ctx, slice.current)
+            else if (cross && view === 2) cross.profileProbe(ctx, slice.current)
+            else if (cursor.current) inspectDensity(ctx, camera.current, cursor.current)
+            else if (cross) sweep(ctx, camera.current, 0, slice.current)
+            else if (cycle !== undefined && !reduced) sweep(ctx, camera.current, cycle)
           } else paint(ctx, index, camera.current, cursor.current, cycle)
         }
         redraw.current = (invalidate = false) => {
@@ -108,23 +155,31 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
         if (tick)
           tick.current = (phase) => {
             cycle = phase
-            if (index !== 0 && !raf && !drag.current && performance.now() - last >= 32)
+            if (
+              !raf &&
+              !drag.current &&
+              (index !== 0 || !cursor.current) &&
+              performance.now() - last >= (index ? 32 : 46)
+            )
               draw(performance.now())
           }
         draw(start)
         setReady(true)
       })
       .catch(() => setReady(false))
-    const size = new ResizeObserver(() => redraw.current(true))
+    const size = new ResizeObserver(() => {
+      if (el.width !== Math.round(760 * scale())) redraw.current(true)
+    })
     size.observe(el)
     return () => {
       disposed = true
+      controller.abort()
       cancelAnimationFrame(raf)
       size.disconnect()
       redraw.current = () => {}
       if (tick) tick.current = null
     }
-  }, [index, reduced, tick])
+  }, [index, reduced, tick, view, densityView, layer])
   function rotate(dx: number, dy: number) {
     const cam = camera.current
     cam.yaw += dx * 0.009
@@ -135,12 +190,20 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
     redraw.current(true)
   }
   function reset() {
+    if (densityView) cut(0.1)
     camera.current = { ...defaultCamera }
     cursor.current = undefined
     redraw.current(true)
   }
   function sample(e: PointerEvent<HTMLCanvasElement>) {
     const box = e.currentTarget.getBoundingClientRect()
+    if (layer) {
+      if (drag.current) {
+        if (layer === 1) cut((((e.clientX - box.x) / box.width) * 760 - 380) / 83)
+        else cut(((e.clientX - box.x) / box.width - 0.5) * 6.8)
+      }
+      return
+    }
     cursor.current = [((e.clientX - box.x) / box.width) * 760, ((e.clientY - box.y) / box.height) * 510]
     redraw.current()
   }
@@ -149,74 +212,123 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
     onDrag?.(false)
   }
   return (
-    <div className="plot">
-      {!ready && <Still />}
-      <canvas
-        ref={canvas}
-        className={ready ? 'painted' : ''}
-        role="img"
-        tabIndex={0}
-        aria-label={
-          shapes[index].title +
-          '. ' +
-          shapes[index].description +
-          ' Arrow keys adjust the view. Home resets it.'
-        }
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          onDrag?.(true)
-          drag.current = { x: e.clientX, y: e.clientY, swipe: !expanded && e.pointerType === 'touch' }
-          sample(e)
-        }}
-        onPointerMove={(e) => {
-          const start = drag.current
-          if (!start) {
-            if (e.pointerType === 'mouse' || e.pointerType === 'pen') sample(e)
-            return
+    <>
+      <div className="plot">
+        {!ready && <Still />}
+        <canvas
+          ref={canvas}
+          className={ready ? 'painted' : ''}
+          role="img"
+          tabIndex={0}
+          aria-label={
+            (layer
+              ? [
+                  '',
+                  'Probability contours. Height changes by 0.005 per line',
+                  'Cross-section of the probability surface',
+                ][layer] + '. Use the slider to change x'
+              : shapes[index].title) +
+            '. ' +
+            (layer
+              ? ''
+              : index === 0 && !expanded
+                ? 'Point to inspect the density or drag to rotate. Expand the figure to see contour lines and cross-sections.'
+                : shapes[index].description) +
+            ' Arrow keys adjust the view. Home resets it.'
           }
-          if (start.swipe) return
-          rotate(e.clientX - start.x, e.clientY - start.y)
-          start.x = e.clientX
-          start.y = e.clientY
-        }}
-        onPointerUp={(e) => {
-          const from = drag.current
-          if (from?.swipe) {
-            const dx = e.clientX - from.x,
-              dy = e.clientY - from.y
-            if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx < 0 ? 1 : -1)
-            else sample(e)
-          }
-          end()
-        }}
-        onLostPointerCapture={end}
-        onPointerCancel={end}
-        onPointerLeave={(e) => {
-          if (e.pointerType !== 'touch') {
-            cursor.current = undefined
-            redraw.current()
-          }
-        }}
-        onDoubleClick={reset}
-        onKeyDown={(e) => {
-          if (e.key === 'Home') {
-            e.preventDefault()
-            reset()
-          } else if (e.key.startsWith('Arrow')) {
-            e.preventDefault()
-            rotate(
-              e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0,
-              e.key === 'ArrowDown' ? 15 : e.key === 'ArrowUp' ? -15 : 0,
-            )
-          }
-        }}
-      />
-      {expanded && (
-        <button className="round reset" aria-label="Reset orientation" onClick={reset}>
-          <RotateCcw size={18} />
-        </button>
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            onDrag?.(true)
+            drag.current = { x: e.clientX, y: e.clientY, swipe: !expanded && e.pointerType === 'touch' }
+            sample(e)
+          }}
+          onPointerMove={(e) => {
+            const start = drag.current
+            if (!start) {
+              if (e.pointerType === 'mouse' || e.pointerType === 'pen') sample(e)
+              return
+            }
+            if (layer) {
+              sample(e)
+              return
+            }
+            if (start.swipe) return
+            rotate(e.clientX - start.x, e.clientY - start.y)
+            start.x = e.clientX
+            start.y = e.clientY
+          }}
+          onPointerUp={(e) => {
+            const from = drag.current
+            if (from?.swipe) {
+              const dx = e.clientX - from.x,
+                dy = e.clientY - from.y
+              if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx < 0 ? 1 : -1)
+              else sample(e)
+            }
+            end()
+          }}
+          onLostPointerCapture={end}
+          onPointerCancel={end}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'touch') {
+              cursor.current = undefined
+              redraw.current()
+            }
+          }}
+          onDoubleClick={reset}
+          onKeyDown={(e) => {
+            if (e.key === 'Home') {
+              e.preventDefault()
+              reset()
+            } else if (e.key.startsWith('Arrow')) {
+              e.preventDefault()
+              if (layer) cut(slice.current + (['ArrowRight', 'ArrowUp'].includes(e.key) ? 0.1 : -0.1))
+              else
+                rotate(
+                  e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0,
+                  e.key === 'ArrowDown' ? 15 : e.key === 'ArrowUp' ? -15 : 0,
+                )
+            }
+          }}
+        />
+        {expanded && (
+          <button className="round reset" aria-label="Reset orientation" onClick={reset}>
+            <RotateCcw size={18} />
+          </button>
+        )}
+      </div>
+      {densityView && (
+        <div className="projections">
+          <div className="filters" role="group" aria-label="Projection">
+            {['Surface', 'Contours', 'Cross-section'].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={view === i}
+                onClick={() => {
+                  cursor.current = undefined
+                  setView(i)
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <label className="slice-control">
+            <span>Slice at x = {x.toFixed(2)}</span>
+            <input
+              type="range"
+              style={{ '--progress': (100 * (x + 3.4)) / 6.8 + '%' } as React.CSSProperties}
+              aria-label="Slice at x"
+              min="-3.4"
+              max="3.4"
+              step=".01"
+              value={x}
+              onChange={(e) => cut(+e.target.value)}
+            />
+          </label>
+        </div>
       )}
-    </div>
+    </>
   )
 }
 type Props = {

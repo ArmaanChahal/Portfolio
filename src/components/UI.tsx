@@ -29,7 +29,13 @@ export function Brand({ id }: { id: string }) {
     )
   return (
     <span className={'brand ' + id}>
-      <img src={'./' + id + '.png'} alt="" width="40" height="40" />
+      <img
+        src={'./' + id + '.png'}
+        alt=""
+        width="40"
+        height="40"
+        loading={id === 'wlu' || id === 'cjsf' ? 'lazy' : 'eager'}
+      />
     </span>
   )
 }

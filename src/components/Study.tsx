@@ -1,65 +1,51 @@
 import { useState } from 'react'
-import {
-  BookOpen,
-  Link2,
-  Check,
-  Smartphone,
-  Server,
-  SlidersHorizontal,
-  BrainCircuit,
-  Layers,
-  GitBranch,
-  Cpu,
-  ChartSpline,
-  Github,
-  Globe,
-} from 'lucide-react'
+import { BookOpen, Link2, Check, Github, Globe } from 'lucide-react'
 import { type Project, type ProjectId, projects, projectById } from '../data'
 import { Experiment } from '../lab/Experiments'
-import { Preview } from '../art/Preview'
+import { PipelineArt } from '../art/PipelineArt'
 
 const flows = {
   clinic: [
     [
       'Mobile app',
-      Smartphone,
+
       'The Expo client authenticates with Supabase and submits the chosen image. No patient data is used in this diagram.',
     ],
     [
       'API',
-      Server,
+
       'FastAPI on EC2 receives the request. The endpoint selects either the MRI classifier or the chest X-ray classifier.',
     ],
     [
       'Preprocessing',
-      SlidersHorizontal,
+
       'The service prepares the input tensor for the selected model, keeping image transformations alongside the inference code.',
     ],
     [
       'Inference',
-      BrainCircuit,
+
       'The CNN produces class predictions. The service returns them to the mobile client, where the app renders the result.',
     ],
   ],
   compiler: [
     [
       'PyTorch',
-      Layers,
+
       'The original model supplies reference outputs for fixed inputs. The study included fully connected subnets and ResNet-18.',
     ],
     [
       'ONNX',
-      GitBranch,
+
       'Export creates a graph of operators and tensors. Comparing the graph output with the PyTorch reference checks that the conversion preserved predictions.',
     ],
     [
       'TVM / LLVM',
-      Cpu,
+
       'TVM imports and lowers the graph. LLVM compiles the lowered operations into machine code for the target processor.',
     ],
     [
       'Evaluation',
-      ChartSpline,
+
       'Inference latency measures the wait for a prediction. Throughput measures work per unit time. The two respond differently to batching.',
     ],
   ],
@@ -71,7 +57,7 @@ function Pipeline({ id }: { id: 'clinic' | 'compiler' }) {
   return (
     <div className="pipeline">
       <div>
-        {steps.map(([title, Icon], i) => (
+        {steps.map(([title], i) => (
           <button
             key={title}
             onClick={() => select(i)}
@@ -81,12 +67,12 @@ function Pipeline({ id }: { id: 'clinic' | 'compiler' }) {
             onFocus={() => select(i)}
             aria-pressed={i === stage}
           >
-            <Icon size={25} />
+            <PipelineArt id={id} index={i} />
             {title}
           </button>
         ))}
       </div>
-      <p aria-live="polite">{steps[stage][2]}</p>
+      <p aria-live="polite">{steps[stage][1]}</p>
     </div>
   )
 }
@@ -137,14 +123,7 @@ export default function Study({
             {visual ? 'Architecture' : p.id === 'store' ? 'Simulation' : 'Synthetic data'}
           </span>
         </div>
-        {visual ? (
-          <>
-            <Preview id={p.id} />
-            <Pipeline id={p.id as 'clinic' | 'compiler'} />
-          </>
-        ) : (
-          <Experiment id={p.id} />
-        )}
+        {visual ? <Pipeline id={p.id as 'clinic' | 'compiler'} /> : <Experiment id={p.id} />}
       </div>
       {[
         headings[p.id],

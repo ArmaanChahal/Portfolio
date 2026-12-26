@@ -6,6 +6,15 @@ Hover over a project in the introduction to preview its model. Sample the Gaussi
 
 Use **Ctrl / Cmd + K** to find a project, employer, résumé or contact action. Each case has a shareable fragment, such as `#project/store`. Recruiter view collects roles, achievements and both PDF downloads in one place. The research lab runs entirely in the browser.
 
+## Exploring the illustrations
+
+- Expand the probability surface and choose **Contours** or **Cross-section**. The gold line tracks one x coordinate across all three views. Arrow keys adjust it on the flat plots. Drag the surface to change its orientation.
+- Swipe the project illustration or use the chevrons to inspect a different study. Each preview uses its own drawing. The timeline uses one tick per month. Its intersections mark start dates, and the solid spans show completed work.
+- Drag the allocation triangle or frontier to change the risk budget. In the replica experiment, a failed write sends no update. A queued hint appears on an offline node and travels to it on recovery. Select an execution policy to isolate its line. The histograms compare all 320 simulated costs per policy on one scale.
+- In the tick data case, selecting a candlestick changes the quote book, bar data and query result together. The inference and compilation studies have separate step diagrams.
+- Try the Olympiad counting exercise. Pick a start and build a six-step walk while the ring and displacement plot update together.
+- Select the location beside Armaan’s name to see the waterfront. Choose dawn, dusk or night and pan on a phone. The browser can render the scene as a 4800 × 1170 PNG. The view is a stylized illustration of Burrard Inlet.
+
 ## Development
 
 Use Node.js 22.16 or newer and npm.
@@ -38,7 +47,7 @@ For an independent preview at a domain root, use `PUBLIC_BASE=/ npm run build` a
 ## Content and rendering
 
 - `src/data.ts` holds the profile, education, roles, project narratives, technologies and links. The December 2026 profile lists both 2027 internships as incoming. Update statuses and the related PDFs only once the roles have started.
-- `src/art/` defines the projected 3D geometry, interactive Canvas renderer, inline SVG fallback and project illustrations. WebGL is optional. The renderer loads after the initial HTML.
+- `src/art/` defines the projected 3D geometry, interactive Canvas renderer, inline SVG fallback and project illustrations. WebGL is optional. The renderer loads after the initial HTML. Where supported, a Web Worker draws the opening mesh onto an OffscreenCanvas. The regular Canvas renderer handles rotation and works on its own when a worker is unavailable. The contour math loads on expansion, and the Vancouver skyline loads as the footer approaches the viewport.
 - `src/components/` contains the timeline, technology map, views, case studies, lab navigation, recruiter summary and command menu.
 - `src/lab/models.ts` implements the small teaching models. The frontier samples constrained weights in increments of 1/90 and deducts a one-way turnover cost. The five-server ring models single-writer replication with two acknowledgments, repair and hinted handoff. Four execution schedules share the same simulated price paths. The workstation and federated learning comparison use generated observations.
 - `scripts/prerender.tsx` generates HTML, JSON-LD, `resume.json`, `portfolio.md` and `llms.txt` from the same source. The footer includes direct résumé links that work without JavaScript.

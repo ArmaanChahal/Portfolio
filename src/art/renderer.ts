@@ -9,7 +9,7 @@ import {
   type Camera,
   type Point,
 } from './geometry'
-type Ctx = CanvasRenderingContext2D
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 const mint = '#9affd8',
   gold = '#e1c48a',
   dim = '#8fa49e'
@@ -71,6 +71,11 @@ export function distribution(c: Ctx, cam: Camera) {
   path(c, [base(0, -3.55), base(0, 3.55)], '#a7dcca76', 1)
   c.setLineDash([])
   const direction = Math.cos(yaw) < 0 ? -1 : 1
+  const grad = c.createLinearGradient(0, 60, 0, 445)
+  grad.addColorStop(0, '#d6ffea')
+  grad.addColorStop(0.32, '#7af6c1')
+  grad.addColorStop(0.64, '#38cd99')
+  grad.addColorStop(1, '#1c876d')
   const rows: Point[][] = []
   for (let j = 0; j <= M; j++) {
     const row: Point[] = []
@@ -88,11 +93,6 @@ export function distribution(c: Ctx, cam: Camera) {
       c.fillStyle = 'rgba(7,26,23,' + 0.48 * fade + ')'
       c.fill()
     }
-    const grad = c.createLinearGradient(0, 60, 0, 445)
-    grad.addColorStop(0, '#d6ffea')
-    grad.addColorStop(0.32, '#7af6c1')
-    grad.addColorStop(0.64, '#38cd99')
-    grad.addColorStop(1, '#1c876d')
     c.strokeStyle = grad
     c.lineWidth = j % 5 === 0 ? 1.1 : 0.78
     c.globalAlpha = opacity * fade * (j % 5 === 0 ? 0.94 : 0.79)
@@ -219,86 +219,215 @@ export function inspectDensity(c: Ctx, cam: Camera, cursor: Point) {
   label(c, [left + 10, top + 43], 'f(x, y) = ' + density(xv, zv).toFixed(5), gold, '17px monospace')
 }
 
-function network(c: Ctx, cam: Camera, ring: boolean, cursor?: Point, phase?: number) {
+// Sweep a vertical section through the cached surface without repainting the mesh.
+export function sweep(c: Ctx, cam: Camera, phase: number, sectionX?: number) {
+  c.save()
+  const s = Math.sin(Math.PI * phase)
+  c.globalAlpha = sectionX === undefined ? Math.min(1, s * 3) : 1
+  const i = N * (sectionX === undefined ? 0.06 + 0.88 * phase : sectionX / 6.9 + 0.5)
+  const slice = Array.from({ length: M + 1 }, (_, j) => at(i, j, cam))
+  const edge = (j: number) => project((6.9 * i) / N - 3.45, (5.65 * j) / M - 2.825, -0.047, cam)
+  const outline = [...slice, edge(M), edge(0), slice[0]]
+  path(c, outline, '#9afcd671', 0.87)
+  c.fillStyle = '#97efc30b'
+  c.fill()
+  for (let j = 0; j <= M; j += 5) path(c, [slice[j], edge(j)], '#e0bb883e', 0.7)
+  path(c, slice, '#ffdfa9dc', 1.45)
+  const p = slice.reduce((a, b) => (a[1] < b[1] ? a : b))
+  disc(c, p, 4, '#1e251d', gold)
+  disc(c, p, 1.8, '#ffe5b4')
+  c.restore()
+}
+
+function plotRing(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   const angle = cam.yaw + 0.39
-  if (ring) {
-    const nodes = Array.from({ length: 5 }, (_, i): Point => {
-      const a = angle + i * Math.PI * 0.4 - Math.PI / 2
-      return [380 + 243 * Math.cos(a), 254 + 178 * Math.sin(a)]
-    })
-    const primary = cursor ? nearest(nodes, cursor) : 0
-    const order = (i: number) => (i - primary + 5) % 5
-    c.setLineDash([5, 6])
-    c.beginPath()
-    c.ellipse(380, 254, 243, 178, 0, 0, Math.PI * 2)
-    c.strokeStyle = '#94dbc196'
-    c.stroke()
-    c.setLineDash([])
-    nodes.forEach((p, i) => nodes.slice(i + 1).forEach((q) => path(c, [p, q], '#6ff0c539', 1.1)))
-    const origin = nodes[primary]
-    nodes.forEach((p, i) => {
-      if (order(i) === 1 || order(i) === 2) {
-        path(c, [origin, p], mint, 2)
-        if (phase !== undefined) {
-          const t = (phase * 3) % 1
-          disc(c, [origin[0] + (p[0] - origin[0]) * t, origin[1] + (p[1] - origin[1]) * t], 5, gold)
-        }
-      }
-    })
-    nodes.forEach(([x, y], i) => {
-      const hue = i === primary ? gold : order(i) <= 2 ? mint : dim
-      disc(c, [x, y], 36, '#0b1917', hue)
-      disc(c, [x, y], 30, '#0e231f', hue + '77')
-      label(c, [x - 13, y + 7], 'N' + (i + 1), hue, '21px monospace')
-      if (i === primary) {
-        c.textAlign = 'center'
-        label(c, [x, y < 255 ? y - 47 : y + 58], 'Primary', gold, '16px monospace')
-        c.textAlign = 'start'
-      }
-    })
-    return
+  const ry = 130 + 80 * cam.tilt
+  const centre: Point = [380, 252]
+  const orbit = (t: number, f = 1): Point => [380 + f * 251 * Math.cos(t), 252 + f * ry * Math.sin(t)]
+  const nodes = Array.from({ length: 5 }, (_, i) => orbit(angle + i * Math.PI * 0.4 - Math.PI / 2))
+  const primary = cursor ? nearest(nodes, cursor) : 0
+  const order = (i: number) => (i - primary + 5) % 5
+  for (let i = 0; i < 180; i++) {
+    const t = (i * Math.PI) / 90
+    path(
+      c,
+      [orbit(t, 1.11), orbit(t, i % 9 === 0 ? 1.18 : 1.13)],
+      i % 9 === 0 ? '#abc6bb98' : '#91e5c34a',
+      0.94,
+    )
   }
+  for (const f of [0.61, 0.85, 0.98, 1, 1.09]) {
+    c.beginPath()
+    c.ellipse(...centre, 251 * f, ry * f, 0, 0, Math.PI * 2)
+    c.setLineDash(f < 0.9 ? [3, 6] : [])
+    c.lineWidth = f === 1 ? 1.65 : 0.9
+    c.strokeStyle = f === 1 ? '#97fdd7b8' : '#94dbc15f'
+    c.stroke()
+  }
+  c.setLineDash([])
+  nodes.forEach((p, i) => nodes.slice(i + 1).forEach((q) => path(c, [p, q], '#70f2c733', 1)))
+  const origin = nodes[primary]
+  nodes.forEach(([x, y], i) => {
+    const n = order(i)
+    if (n !== 1 && n !== 2) return
+    const [ox, oy] = origin
+    const lift = n === 1 ? 68 : 95
+    const pulse = (t: number): Point => [ox + t * (x - ox), oy + t * (y - oy) - lift * 4 * t * (1 - t)]
+    for (let j = -2; j <= 2; j++) {
+      const curve = Array.from({ length: 63 }, (_, k): Point => {
+        const [a, b] = pulse(k / 62)
+        return [a, b + j * 4 * Math.sin((k * Math.PI) / 62)]
+      })
+      path(c, curve, j === 0 ? mint : '#86efc676', j === 0 ? 1.7 : 0.91)
+    }
+    const t = phase === undefined ? (n === 1 ? 0.42 : 0.67) : (0.7 + n * 0.32 + phase * 3) % 1
+    for (let k = 13; k > 0; k--) {
+      const a = t - k * 0.0075
+      if (a > 0) disc(c, pulse(a), 3 - k * 0.17, '#f3ca8790')
+    }
+    pin(c, pulse(t), gold)
+  })
+  nodes.forEach(([x, y], i) => {
+    const hue = i === primary ? gold : order(i) <= 2 ? mint : dim
+    c.save()
+    c.translate(x, y)
+    for (let k = 0; k < 4; k++) {
+      const h = 21 - k * 11
+      const face: Point[] = [
+        [-54, h],
+        [0, h - 23],
+        [54, h],
+        [0, h + 23],
+        [-54, h],
+      ]
+      const q: Point[] = [
+        [-54, h],
+        [0, h + 23],
+        [54, h],
+        [54, h + 8],
+        [0, h + 31],
+        [-54, h + 8],
+        [-54, h],
+      ]
+      path(c, q, hue + 'da', 1.3)
+      c.fillStyle = '#0a1717'
+      c.fill()
+      path(
+        c,
+        [
+          [0, h + 23],
+          [0, h + 31],
+        ],
+        hue,
+      )
+      for (let a = 1; a < 7; a++)
+        path(
+          c,
+          [
+            [a * 5, h + 26 - a * 2.13],
+            [a * 5 + 2, h + 28 - a * 2.13],
+          ],
+          hue + '98',
+          1.3,
+        )
+      disc(c, [-42, h + 9], 1.7, hue)
+      disc(c, [-35, h + 12], 1.4, hue + '9f')
+      path(c, face, hue, 1.55)
+      c.fillStyle = order(i) > 2 ? '#0e1b1d' : i === primary ? '#302a21' : '#10332e'
+      c.fill()
+      if (k === 3)
+        path(
+          c,
+          face.map(([a, b]) => [a * 0.83, h + (b - h) * 0.83]),
+          hue + '88',
+        )
+    }
+    c.textAlign = 'center'
+    label(c, [0, -5], 'N' + (i + 1), hue, 'bold 18px monospace')
+    if (i === primary) label(c, [0, y < 253 ? -50 : 74], 'Primary', gold, '16px monospace')
+    c.restore()
+  })
+}
+function network(c: Ctx, cam: Camera, ring: boolean, cursor?: Point, phase?: number) {
+  if (ring) return plotRing(c, cam, cursor, phase)
+  const angle = cam.yaw + 0.39
   const counts = [4, 7, 6, 2]
   const columns = counts.map((n, i) =>
     Array.from({ length: n }, (_, j): Point => {
       const z = j - (n - 1) / 2
       return [
-        380 + (i - 1.5) * 164 * Math.cos(angle * 0.35) + z * 36 * Math.sin(angle),
-        253 + z * (48 + cam.tilt * 39) - (i - 1.5) * 36 * Math.sin(angle),
+        380 + (i - 1.5) * 175 * Math.cos(angle * 0.35) + z * 36 * Math.sin(angle),
+        251 + z * (47 + cam.tilt * 39) - (i - 1.5) * 36 * Math.sin(angle),
       ]
     }),
   )
   const nodes = columns.flat()
   const chosen = cursor ? nodes[nearest(nodes, cursor)] : null
+  const hues = ['#90bff3', mint, '#77dcdb', gold]
+  columns.forEach((col, i) => {
+    const a = col[0],
+      b = col.at(-1)!,
+      hue = hues[i]
+    const frame = (u: number, v: number): Point => [
+      a[0] + (b[0] - a[0]) * v + u * 36,
+      a[1] + (b[1] - a[1]) * v + (v - 0.5) * 71 + u * 15,
+    ]
+    const pts = [frame(-1, 0), frame(1, 0), frame(1, 1), frame(-1, 1), frame(-1, 0)]
+    path(c, pts, hue + '4f')
+    c.fillStyle = hue + '09'
+    c.fill()
+    for (let j = 0; j <= 10; j++)
+      path(c, [frame(j * 0.2 - 1, 0), frame(j * 0.2 - 1, 1)], hue + '1a', 0.64)
+    for (let j = 0; j <= 7 * col.length; j++)
+      path(c, [frame(-1, j / (7 * col.length)), frame(1, j / (7 * col.length))], hue + '26', 0.64)
+    pts.slice(0, 4).forEach((v) => disc(c, v, 1.92, hue + 'b8'))
+  })
+  // Cubic splines join the four fully connected layers. Travelling pulses use
+  // the same control points, so a highlighted signal stays on its own wire.
   columns.forEach((col, i) =>
     col.forEach((p, j) => {
-      if (i === 0) return
+      if (!i) return
       columns[i - 1].forEach((q, k) => {
         const active = chosen ? chosen === p || chosen === q : (k + j) % 4 === 0
-        path(
-          c,
-          [q, p],
-          active ? (chosen ? gold + 'da' : '#79eec6aa') : '#5edad237',
-          active ? 1.85 : 0.95,
-        )
-        if (active && phase !== undefined) {
-          const t = ((phase * 6) % 3) - (i - 1)
-          if (t >= 0 && t <= 1) disc(c, [q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t], 3.5, gold)
+        const mid = (p[0] + q[0]) / 2
+        c.beginPath()
+        c.moveTo(...q)
+        c.bezierCurveTo(mid, q[1], mid, p[1], ...p)
+        c.lineWidth = active ? 1.66 : 0.92
+        c.strokeStyle = active
+          ? chosen
+            ? gold + 'e9'
+            : hues[i - 1] + 'bd'
+          : hues[i - 1] + (chosen ? '26' : '61')
+        c.stroke()
+        if (active) {
+          const t =
+            phase === undefined ? 0.18 + ((j * 3 + k * 7 + i) % 11) / 16 : ((phase * 6) % 3) - (i - 1)
+          if (t >= 0 && t <= 1) {
+            const x = q[0] * (1 - t) ** 3 + 3 * (1 - t) * t * mid + p[0] * t ** 3,
+              y = q[1] + (p[1] - q[1]) * (3 * t * t - 2 * t ** 3)
+            disc(c, [x, y], 3.1, chosen ? gold : '#dbfff0')
+          }
         }
       })
     }),
   )
   columns.forEach((col, i) =>
     col.forEach((p, j) => {
-      const hue = i === 3 || p === chosen ? gold : mint
-      disc(c, p, 15, '#0a1d19', hue)
+      const hue = p === chosen ? gold : hues[i]
+      disc(c, p, 17, '#0a181a', hue)
+      disc(c, p, 13, hue + '26', hue + '7a')
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6
+        disc(c, [p[0] + 10 * Math.cos(a), p[1] + 10 * Math.sin(a)], 0.95, hue + 'b8')
+      }
       disc(c, p, 5, hue)
       if (p === chosen) {
-        disc(c, p, 21, '#0000', hue)
+        disc(c, p, 22, '#0000', hue)
         c.textAlign = 'center'
         label(
           c,
-          [380, 490],
+          [380, 493],
           ['Input', 'Hidden layer 1', 'Hidden layer 2', 'Output'][i] +
             '   /   ' +
             (j + 1) +
@@ -341,6 +470,31 @@ function frontier(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   }
   label(c, [86, 38], 'Expected return')
   label(c, [541, 465], 'Volatility')
+  // The end points are fixed. Changing the asset correlation bends only the interior.
+  const sweep: Point[][] = []
+  for (let j = 0; j <= 28; j++) {
+    const rho = -0.15 + j * 0.04
+    const line: Point[] = curve.map(([, y], k) => {
+      const w = k / 100
+      const [vol] = twoAssets(w, rho)
+      return [118 + (vol - 0.093) * 3150, y]
+    })
+    sweep.push(line)
+    path(c, line, rho < 0.15 ? '#8eefe449' : '#80c3ff58', 0.92)
+  }
+  for (let j = 2; j < 100; j += 3) {
+    path(
+      c,
+      sweep.map((line) => line[j]),
+      '#98ccdb48',
+      0.75,
+    )
+  }
+  c.save()
+  c.setLineDash([3, 6])
+  path(c, [curve[0], curve[100]], '#bdcecf6a', 1.3)
+  c.restore()
+  label(c, [408, 40], 'ρ = 0.15', mint, 'italic 21px Georgia')
   const split = Math.ceil(minWeight * 100)
   path(c, curve.slice(0, split + 1), dim, 2)
   path(c, curve.slice(split), mint, 3)
@@ -360,12 +514,74 @@ function frontier(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   c.setLineDash([])
   pin(c, p, gold)
   const [risk, ret] = twoAssets(w)
-  label(c, [p[0] + 16, p[1] - 13], (100 * ret).toFixed(2) + '%', gold)
+  label(c, [16, p[1] + 4], (100 * ret).toFixed(2) + '%', gold)
   label(c, [p[0] - 22, 451], (100 * risk).toFixed(2) + '%', gold)
 }
 function initials(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   const x = cursor ? (cursor[0] - 380) / 290 : 0
   const angle = cam.yaw + x + (phase === undefined ? 0 : 0.32 * Math.sin(phase * Math.PI * 2))
+  // Construction lines for the two legs and the two tangencies of the C.
+  c.save()
+  for (const y of [143, 254, 365]) {
+    path(
+      c,
+      [
+        [64, y],
+        [685, y],
+      ],
+      '#a0d8c269',
+    )
+    for (let k = 0; k < 60; k++) {
+      const x = 78 + k * 10
+      path(
+        c,
+        [
+          [x, y],
+          [x, y + (k % 5 === 0 ? 7 : 3)],
+        ],
+        '#a5c5c168',
+        0.74,
+      )
+    }
+  }
+  c.setLineDash([3, 5])
+  for (const x of [126, 246, 366, 407, 518, 605])
+    path(
+      c,
+      [
+        [x, 75],
+        [x, 427],
+      ],
+      '#8eded276',
+    )
+  disc(c, [518, 254], 111, '#07171618', '#a8e4d493')
+  c.setLineDash([])
+  disc(c, [518, 254], 140, '#0000', '#9bc6c845')
+  for (let j = 0; j < 120; j++) {
+    const a = (j * Math.PI) / 60
+    const onCircle = (r: number): Point => [518 + r * Math.cos(a), 254 + r * Math.sin(a)]
+    path(c, [onCircle(140), onCircle(j % 5 ? 144 : 152)], j % 5 ? '#82bbaf5e' : '#e3cb9690')
+  }
+  path(
+    c,
+    [
+      [246, 139],
+      [246, 251],
+      [307, 254],
+    ],
+    '#e1c48a80',
+  )
+  path(
+    c,
+    [
+      [518, 254],
+      [518, 143],
+    ],
+    gold,
+  )
+  label(c, [531, 209], 'r', gold, 'italic 20px Georgia')
+  disc(c, [518, 254], 3.4, gold)
+  c.restore()
   for (let i = 0; i < 2; i++)
     for (let j = -16; j <= 16; j++) {
       const pts: Point[] = []
@@ -406,18 +622,34 @@ function sample(idx: number, u: number, v: number, cam: Camera): Point {
     j = Math.floor(n * 0.999 * v) - (n - 1) / 2
   return [380 + (col - 1.5) * 164, 253 + j * 62]
 }
-export function morph(c: Ctx, from: number, to: number, cam: Camera, t: number) {
-  c.globalAlpha = Math.abs(t - 0.5) * 2
-  paint(c, t < 0.5 ? from : to, cam)
-  c.globalAlpha = Math.sin(t * Math.PI) * 0.86
-  c.fillStyle = mint
-  for (let j = 0; j <= 48; j++)
-    for (let i = 0; i <= 112; i++) {
-      const u = i / 112,
-        v = j / 48,
-        a = sample(from, u, v, cam),
+// Project the two endpoints once. Intermediate frames interpolate the saved
+// coordinates without recomputing thousands of density samples.
+export function transition(from: number, to: number, cam: Camera, mesh?: ImageBitmap) {
+  const columns = 113,
+    rows = 49,
+    count = columns * rows
+  const points = new Float32Array(count * 4)
+  let k = 0
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < columns; i++) {
+      const u = i / (columns - 1),
+        v = j / (rows - 1)
+      const a = sample(from, u, v, cam),
         b = sample(to, u, v, cam)
-      c.fillRect(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1.6, 1.6)
+      points[k++] = a[0]
+      points[k++] = a[1]
+      points[k++] = b[0] - a[0]
+      points[k++] = b[1] - a[1]
     }
-  c.globalAlpha = 1
+  return (c: Ctx, t: number) => {
+    c.globalAlpha = Math.abs(t - 0.5) * 2
+    const current = t < 0.5 ? from : to
+    if (!current && mesh) c.drawImage(mesh, 0, 0, 760, 510)
+    else paint(c, current, cam)
+    c.globalAlpha = Math.sin(t * Math.PI) * 0.86
+    c.fillStyle = mint
+    for (let i = 0; i < points.length; i += 4)
+      c.fillRect(points[i] + points[i + 2] * t, points[i + 1] + points[i + 3] * t, 1.6, 1.6)
+    c.globalAlpha = 1
+  }
 }

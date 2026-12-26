@@ -100,7 +100,7 @@ export function simulate(size: number, sigma: number, horizon: number, seed = 17
   }
   return stats.map(({ name, costs, remaining }) => {
     const avg = sum(costs) / paths
-    return { name, avg, sd: Math.sqrt(sum(costs.map((c) => (c - avg) ** 2)) / paths), remaining }
+    return { name, avg, costs, sd: Math.sqrt(sum(costs.map((c) => (c - avg) ** 2)) / paths), remaining }
   })
 }
 

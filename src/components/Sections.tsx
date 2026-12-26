@@ -1,6 +1,9 @@
-import { useState, useCallback } from 'react'
+import { WalkSketch, Filaments } from '../art/Routes'
+import { useState, useCallback, useRef } from 'react'
 import {
   Plus,
+  ChevronLeft,
+  ChevronRight,
   Minus,
   ChevronDown,
   Archive,
@@ -24,7 +27,8 @@ import {
   type ProjectId,
   type Lens,
 } from '../data'
-import { Preview } from '../art/Preview'
+import { Preview, ProjectMark, FrontierStill } from '../art/Preview'
+import { Timeline, Workflow } from '../art/Timeline'
 import { Brand } from './UI'
 // Load each experiment only when a reader approaches the lab.
 type LabDemo = (typeof import('../lab/Experiments'))['Experiment']
@@ -40,8 +44,11 @@ export function Work({
   puzzle,
 }: Main & { lens: Lens; choose: (v: Lens) => void }) {
   const [current, select] = useState<ProjectId>('equity')
+  const swipe = useRef<[number, number] | null>(null)
+  const skipClick = useRef(false)
   const list = order[lens],
     featured = projectById(list.includes(current) ? current : list[0])
+  const step = (n: number) => select(list[(list.indexOf(featured.id) + list.length + n) % list.length])
   return (
     <section id="projects" tabIndex={-1} className="wrap chapter">
       <div className="section-heading introduce">
@@ -98,21 +105,55 @@ export function Work({
         </div>
       )}
       <div className="work-index">
-        <div className="spotlight" key={featured.id}>
+        <div
+          className="spotlight"
+          onPointerDown={(event) => {
+            skipClick.current = false
+            if (event.pointerType === 'touch') swipe.current = [event.clientX, event.clientY]
+          }}
+          onPointerCancel={() => (swipe.current = null)}
+          onPointerUp={(event) => {
+            const start = swipe.current
+            swipe.current = null
+            if (!start) return
+            const dx = event.clientX - start[0],
+              dy = event.clientY - start[1]
+            if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+              step(dx < 0 ? 1 : -1)
+              skipClick.current = true
+            }
+          }}
+          onClickCapture={(event) => {
+            if (skipClick.current && event.detail > 0) {
+              event.stopPropagation()
+              skipClick.current = false
+            }
+          }}
+        >
           <div className="caption label">
             {featured.lens}
             <span>{featured.stat}</span>
           </div>
-          <Preview id={featured.id} />
-          <h3>{featured.title}</h3>
+          <Preview key={featured.id} id={featured.id} />
+          <h3 aria-live="polite">{featured.title}</h3>
           <p>{featured.overview}</p>
-          <button
-            className="text-button"
-            aria-label={'Open case study for ' + featured.title}
-            onClick={() => open(featured.id)}
-          >
-            Open case study <BookOpen size={17} />
-          </button>
+          <div className="preview-controls">
+            <button
+              className="text-button"
+              aria-label={'Open case study for ' + featured.title}
+              onClick={() => open(featured.id)}
+            >
+              Open case study <BookOpen size={17} />
+            </button>
+            <div className="browse-studies">
+              <button aria-label="Previous project preview" onClick={() => step(-1)}>
+                <ChevronLeft size={18} />
+              </button>
+              <button aria-label="Next project preview" onClick={() => step(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
         </div>
         <div className="work-list">
           {list.map((id) => {
@@ -127,6 +168,7 @@ export function Work({
                 onFocus={() => select(id)}
                 onClick={() => open(id)}
               >
+                <ProjectMark id={p.id} />
                 <span>
                   {p.short}
                   {p.developing && <em>In development</em>}
@@ -166,6 +208,18 @@ export function Experience({
   open: Open
 }) {
   const all = expanded.length === jobs.length
+  const [active, point] = useState<string | null>(null)
+  function follow(id: string) {
+    if (!expanded.includes(id)) setExpanded([...expanded, id])
+    requestAnimationFrame(() => {
+      const elem = document.getElementById('job-' + id)!
+      elem.focus({ preventScroll: true })
+      elem.scrollIntoView({
+        behavior: document.documentElement.classList.contains('still-mode') ? 'instant' : 'smooth',
+        block: 'nearest',
+      })
+    })
+  }
   return (
     <section id="experience" className="wrap chapter" tabIndex={-1}>
       <div className="section-heading introduce">
@@ -175,6 +229,7 @@ export function Experience({
           {all ? <Minus size={16} /> : <Plus size={16} />}
         </button>
       </div>
+      <Timeline expanded={expanded} active={active} point={point} go={follow} />
       {jobs.map((j) => {
         const show = expanded.includes(j.id)
         return (
@@ -187,6 +242,10 @@ export function Experience({
             <h3>
               <button
                 className="role-button"
+                onPointerEnter={() => point(j.id)}
+                onPointerLeave={() => point(null)}
+                onFocus={() => point(j.id)}
+                onBlur={() => point(null)}
                 aria-expanded={show}
                 aria-controls={'info-' + j.id}
                 onClick={() =>
@@ -219,6 +278,7 @@ export function Experience({
                 ) : (
                   <>
                     <p>{j.area}</p>
+                    {show && <Workflow id={j.id} />}
                     {j.id === 'bci' && (
                       <div className="outcomes">
                         <strong>
@@ -322,7 +382,7 @@ export function Lab({ open }: { open: Open }) {
             <Demo key={id} id={id} />
           ) : (
             <div className="lab-preview">
-              <Preview id={id} />
+              {id === 'equity' ? <FrontierStill /> : <Preview id={id} />}
             </div>
           )}
         </div>
@@ -376,15 +436,29 @@ function SkillMap({ open, job }: Pick<Main, 'open' | 'job'>) {
         </div>
         <div className="connections" aria-live="polite">
           <strong>{item}</strong>
+          <Filaments
+            key={item}
+            types={
+              work.length || roles.length || course
+                ? [
+                    ...work.map(() => 'project' as const),
+                    ...roles.map(() => 'experience' as const),
+                    ...(course ? ['course' as const] : []),
+                  ]
+                : ['course']
+            }
+          />
           <div>
             {work.map((p) => (
               <button key={p.id} onClick={() => open(p.id)}>
+                <ProjectMark id={p.id} />
                 {p.short}
                 <span>Case study</span>
               </button>
             ))}
             {roles.map((r) => (
               <button key={r.id} onClick={() => job(r.id)}>
+                <Brand id={r.id} />
                 {r.company}
                 <span>Experience</span>
               </button>
@@ -440,6 +514,7 @@ export function About({ open, job, puzzle }: Main) {
         <div className="math">
           <h3>Regional Mathematical Olympiad</h3>
           <p>{education.olympiad}</p>
+          <WalkSketch />
           <p>
             The five servers in my key-value store gave me an idea for a counting problem. In six hops,
             how many routes bring a request back to its starting point?

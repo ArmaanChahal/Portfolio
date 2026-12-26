@@ -1,3 +1,6 @@
+import { contours } from '../src/art/Contours'
+import { positions } from '../src/art/Routes'
+import { messageRoute, scaleCosts } from '../src/lab/Charts'
 import { expect, it } from 'vitest'
 import {
   bars,
@@ -138,4 +141,52 @@ it('keeps both strokes of the AC mark continuous across the corners', () => {
       points.every(([x, y], k) => !k || Math.hypot(x - points[k - 1][0], y - points[k - 1][1]) < 2),
     ).toBe(true)
   }
+})
+
+it('all contour vertices lie on the requested mixture level to mesh precision', () => {
+  const all = contours()
+  expect(all).toHaveLength(19)
+  for (const { level, lines } of all) {
+    expect(lines.length).toBeGreaterThan(0)
+    const error = Math.max(...lines.flat().map(([x, y]) => Math.abs(density(x, y) - level)))
+    expect(error).toBeLessThan(0.00019)
+  }
+})
+it('histograms count all paths and use the same extent and bin width for all policies', () => {
+  for (const sigma of [5, 25, 60]) {
+    const results = simulate(4, sigma, 60, 17, 320)
+    const data = scaleCosts(results)
+    expect(data.peak).toBeGreaterThan(0)
+    results.forEach((row, i) => {
+      expect(sum(data.bins[i])).toBe(320)
+      expect(row.costs.length).toBe(320)
+      expect(Math.max(...row.costs)).toBeLessThanOrEqual(data.hi)
+      expect(Math.min(...row.costs)).toBeGreaterThanOrEqual(data.lo)
+      expect(sum(row.costs) / 320).toBeCloseTo(row.avg)
+    })
+  }
+})
+it('signals only the actual destinations of successful writes, reads and handoff', () => {
+  const [a, b, c] = replicas('alpha')
+  const op = { type: 'write', key: 'alpha', value: '42' } as const
+  let s = operate(initialCluster(), { type: 'toggle', node: a })
+  expect(messageRoute(op, s, [b, c], op.key)).toEqual({ nodes: [b, c], kind: 'write' })
+  s = operate(s, op)
+  expect(messageRoute({ type: 'toggle', node: a }, s, [b, c], op.key)).toEqual({
+    nodes: [a],
+    kind: 'handoff',
+  })
+  expect(messageRoute({ type: 'toggle', node: a }, s, [b, c], 'other').kind).toBe('idle')
+  s = operate(s, { type: 'toggle', node: b })
+  expect(messageRoute(op, s, [c], op.key).nodes).toHaveLength(0)
+  expect(messageRoute({ type: 'read', key: op.key }, s, [c], op.key).nodes).toHaveLength(0)
+})
+it('the ring challenge counts all starts and excludes non-returning paths', () => {
+  let returns = 0
+  for (let start = 0; start < 5; start++)
+    for (let mask = 0; mask < 64; mask++) {
+      const sequence = positions(Array.from({ length: 6 }, (_, j) => (mask & (1 << j) ? 1 : -1)))
+      if ((sequence.at(-1)! + start + 10) % 5 === start) returns++
+    }
+  expect(returns).toBe(100)
 })

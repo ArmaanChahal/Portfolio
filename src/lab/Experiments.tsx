@@ -13,9 +13,19 @@ import {
   simulate,
   train,
   type Allocation,
+  type Operation,
 } from './models'
 import type { ProjectId } from '../data'
-const color = ['#8dedc5', '#e2c38d', '#86b6ef', '#ec9b92']
+import {
+  AllocationMap,
+  color,
+  Distribution,
+  scaleCosts,
+  Routes,
+  messageRoute,
+  TapeChart,
+  type Traffic,
+} from './Charts'
 const pct = (v: number) => (v * 100).toFixed(2) + '%'
 const num = (n: number) => n.toLocaleString('en-US')
 function Slider({
@@ -44,6 +54,7 @@ function Slider({
       <input
         type="range"
         aria-label={name}
+        style={{ '--progress': (100 * (val - min)) / (max - min) + '%' } as React.CSSProperties}
         aria-valuetext={format}
         value={val}
         min={min}
@@ -117,6 +128,25 @@ export function FrontierChart({
       hi = x(points.edge.at(-1)!)
     if (hi > lo) change(Math.max(0, Math.min(100, Math.round((100 * (position - lo)) / (hi - lo)))))
   }
+  const cloud = useMemo(() => {
+    const groups: string[][] = Array.from({ length: 16 }, () => [])
+    const ranked = [...points.set].sort((a, b) => a.weights[2] - b.weights[2])
+    const dots = ranked
+      .map((p) => {
+        const pair = x(p).toFixed(1) + ',' + y(p).toFixed(1)
+        const band = Math.round(p.weights[1] * 90)
+        if (band % 6 === 0) groups[band / 6].push(pair)
+        return 'M' + pair + 'h.1'
+      })
+      .join('')
+    return {
+      dots,
+      lines: groups
+        .filter((g) => g.length >= 2)
+        .map((g) => 'M' + g.join(' '))
+        .join(''),
+    }
+  }, [points])
   const d = points.edge.map((a) => x(a).toFixed(2) + ',' + y(a).toFixed(2)).join(' ')
   const cx = x(selected),
     cy = y(selected)
@@ -150,12 +180,8 @@ export function FrontierChart({
           {v}%
         </text>
       ))}
-      <path
-        d={points.set.map((p) => 'M' + x(p).toFixed(1) + ' ' + y(p).toFixed(1) + 'h.1').join('')}
-        stroke="#76dcc079"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
+      <path d={cloud.dots} stroke="#76dcc096" strokeWidth="1.3" strokeLinecap="round" />
+      <path d={cloud.lines} stroke="#8dc8e6a3" strokeWidth="1.1" fill="none" />
       <polyline points={d} stroke={color[0]} fill="none" strokeWidth="2.8" className="trace" />
       <path d={'M56 ' + cy + 'H' + cx + 'V220'} fill="none" stroke={color[1]} strokeDasharray="4 4" />
       <circle cx={cx} cy={cy} r="11" fill="#e6c18b24" />
@@ -175,7 +201,9 @@ export function Frontier() {
         <div>
           <small>Net return vs. annual volatility</small>
           <FrontierChart points={points} selected={best} change={R} />
-          <span className="frontier-guide">Drag across the chart or adjust risk tolerance.</span>
+          <span className="frontier-guide">
+            Drag on the chart or the triangle to change the allocation.
+          </span>
           <div className="readouts" aria-live="polite">
             <Metric label="Net return" text={pct(best.net)} />
             <Metric label="Volatility" text={pct(best.vol)} />
@@ -194,38 +222,54 @@ export function Frontier() {
             onChange={C}
           />
           <Slider name="Cost per trade" min={0} max={50} val={cost} format={cost + ' bp'} onChange={B} />
-          <div className="allocation">
-            {best.weights.map((w, i) => (
-              <div key={i} style={{ width: 100 * w + '%', background: color[i] }} />
-            ))}
-          </div>
-          {best.weights.map((w, i) => (
-            <div className="keyrow" key={i}>
-              <i style={{ background: color[i] }} />
-              {assets[i]} <b>{(w * 100).toFixed(1)}%</b>
+          <div className="weight-breakdown">
+            <AllocationMap edge={points.edge} set={points.set} best={best} change={R} />
+            <div className="weight-key">
+              <div className="allocation">
+                {best.weights.map((w, i) => (
+                  <div key={i} style={{ width: 100 * w + '%', background: color[i] }} />
+                ))}
+              </div>
+              {best.weights.map((w, i) => (
+                <div className="keyrow" key={i}>
+                  <i style={{ background: color[i] }} />
+                  {assets[i]} <b>{(w * 100).toFixed(1)}%</b>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
       <details>
         <summary>How the frontier is calculated</summary>
         <p>
+          Each corner of the triangle puts all the weight in one asset. The dotted region contains the
+          allowed mixes. Tightening the cap cuts off the corners. Drag on the triangle to choose the
+          nearest available point on the white frontier.
+        </p>
+        <p>
           I enumerate long-only allocations in 1/90 increments. Expected annual returns are 4.2%, 7.8%
           and 12.6%. Volatilities are 6.5%, 14.6% and 27.6%. Pairwise correlations are 0.19, −0.08 and
-          0.42 in asset order. Net return deducts the cost of one-way turnover from an equal split. Each
-          mint point on the upper boundary has the best net return available at its risk level. Risk
-          tolerance sets the volatility budget between the two ends of that boundary.
+          0.42 in asset order. Net return deducts the cost of one-way turnover from an equal split. The
+          fine lines hold the balanced weight fixed. Each mint point on the upper boundary has the best
+          net return available at its risk level. Risk tolerance sets the volatility budget between the
+          two ends of that boundary.
         </p>
       </details>
     </div>
   )
 }
 export function Store() {
-  const [cluster, send] = useReducer(operate, undefined, initialCluster)
+  const [cluster, dispatch] = useReducer(operate, undefined, initialCluster)
   const [key, setKey] = useState('alpha'),
     [value, setValue] = useState('42')
   const owners = replicas(key),
     live = owners.filter((i) => cluster.nodes[i].up)
+  const [packet, setPacket] = useState<Traffic>({ n: 0, kind: 'idle', nodes: [] })
+  function send(op: Operation) {
+    setPacket({ n: packet.n + 1, ...messageRoute(op, cluster, live, key) })
+    dispatch(op)
+  }
   const coords = cluster.nodes.map((_, i) => {
     const t = (i * 2 * Math.PI) / 5 - Math.PI / 2
     return [50 + Math.cos(t) * 39, 52 + Math.sin(t) * 39]
@@ -234,27 +278,7 @@ export function Store() {
     <div className="experiment">
       <div className="lab-grid store">
         <div className="ring">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle
-              cx="50"
-              cy="52"
-              r="39"
-              fill="none"
-              stroke="#47635a"
-              strokeWidth=".45"
-              strokeDasharray="1 1.5"
-            />
-            {coords.map(([x, y], i) => (
-              <path
-                key={i}
-                d={'M50 52 L' + x + ' ' + y}
-                fill="none"
-                stroke={live.includes(i) ? color[0] : '#36433e'}
-                strokeDasharray={live.includes(i) ? '' : '1.5 2'}
-                strokeWidth=".45"
-              />
-            ))}
-          </svg>
+          <Routes coords={coords} live={live} owners={owners} nodes={cluster.nodes} packet={packet} />
           <div className="quorum">
             <strong className={live.length < 2 ? 'bad' : ''}>{live.length} / 3</strong>
             <small>{live.length < 2 ? 'No quorum' : 'Quorum ready'}</small>
@@ -270,6 +294,9 @@ export function Store() {
                 onClick={() => send({ type: 'toggle', node: i })}
                 title={(node.up ? 'Disable' : 'Restore') + ' node ' + (i + 1)}
               >
+                {!node.up && node.hints[key] && (
+                  <i className="pending" aria-label="Pending update" role="img" />
+                )}
                 <strong>N{i + 1}</strong>
                 <span>
                   {!node.up
@@ -288,7 +315,13 @@ export function Store() {
           <small>Toggle a node to simulate a failure.</small>
           <label className="field">
             Key
-            <select value={key} onChange={(e) => setKey(e.target.value)}>
+            <select
+              value={key}
+              onChange={(e) => {
+                setKey(e.target.value)
+                setPacket({ n: packet.n + 1, kind: 'idle', nodes: [] })
+              }}
+            >
               {['alpha', 'beta', 'gamma', 'price'].map((k) => (
                 <option key={k}>{k}</option>
               ))}
@@ -347,8 +380,10 @@ export function Execution() {
     [size, Q] = useState(4),
     [horizon, H] = useState(1),
     [seed, rerun] = useState(17)
+  const [isolate, selectPolicy] = useState<number | null>(null)
   const minutes = [30, 60, 120][horizon]
   const result = useMemo(() => simulate(size, sigma, minutes, seed), [size, sigma, minutes, seed])
+  const scale = useMemo(() => scaleCosts(result), [result])
   return (
     <div className="experiment">
       <div className="lab-grid">
@@ -380,7 +415,8 @@ export function Execution() {
                   .join(' ')}
                 stroke={color[i]}
                 fill="none"
-                strokeWidth="2.5"
+                strokeWidth={isolate === i ? 3.5 : 2.5}
+                opacity={isolate === null || isolate === i ? 1 : 0.18}
                 strokeDasharray={i === 2 ? '5 3' : undefined}
               />
             ))}
@@ -417,27 +453,40 @@ export function Execution() {
           </button>
         </div>
       </div>
-      <table>
+      <table className="strategy-table">
+        <caption>Cost across 320 paths per policy. Select a policy to trace its schedule.</caption>
         <thead>
           <tr>
             <th>Policy</th>
             <th>Mean cost</th>
             <th>Std. deviation</th>
+            <th>Cost distribution</th>
           </tr>
         </thead>
         <tbody>
           {result.map((r, i) => (
-            <tr key={i}>
+            <tr key={i} className={isolate === i ? 'selected-policy' : ''}>
               <td>
-                <i style={{ background: color[i] }} />
-                {policies[i]}
+                <button
+                  aria-pressed={isolate === i}
+                  onClick={() => selectPolicy(isolate === i ? null : i)}
+                >
+                  <i style={{ background: color[i] }} />
+                  {policies[i]}
+                </button>
               </td>
               <td>{r.avg.toFixed(2)} bp</td>
               <td>{r.sd.toFixed(2)} bp</td>
+              <td>
+                <Distribution scale={scale} index={i} row={r} />
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <small className="distribution-key">
+        All histograms run from {scale.lo} to {scale.hi} bp. The white line marks the mean.
+      </small>
       <details>
         <summary>Model assumptions</summary>
         <p>
@@ -549,6 +598,7 @@ export function Ticks() {
           </p>
         </div>
       </div>
+      <TapeChart rows={rows} back={bar} change={setBar} />
       <details>
         <summary>Query definitions and recent bars</summary>
         <p>
@@ -607,16 +657,29 @@ export function Federated() {
             ))}
             <path d={'M56 ' + (220 - optimum * 25) + 'h414'} stroke="#f8f5ec" strokeDasharray="5 4" />
             {[avg, admm].map((arr, i) => (
-              <polyline
-                key={i}
-                points={arr
-                  .slice(0, rounds + 1)
-                  .map((v, j) => 56 + 23 * j + ',' + (220 - 25 * v))
-                  .join(' ')}
-                stroke={color[i]}
-                strokeWidth="3"
-                fill="none"
-              />
+              <g key={i}>
+                <polyline
+                  key={i}
+                  points={arr
+                    .slice(0, rounds + 1)
+                    .map((v, j) => 56 + 23 * j + ',' + (220 - 25 * v))
+                    .join(' ')}
+                  stroke={color[i]}
+                  strokeWidth="3"
+                  fill="none"
+                />
+                {arr.slice(0, rounds + 1).map((v, j) => (
+                  <circle
+                    key={j}
+                    cx={56 + 23 * j}
+                    cy={220 - 25 * v}
+                    r={j === rounds ? 5 : 2.7}
+                    fill="#0e1616"
+                    stroke={color[i]}
+                    strokeWidth="1.8"
+                  />
+                ))}
+              </g>
             ))}
           </svg>
         </div>
@@ -637,6 +700,37 @@ export function Federated() {
             onChange={step}
             format={String(rounds)}
           />
+          <div className="clients">
+            <small>Client weights</small>
+            <svg
+              viewBox="0 0 300 28"
+              role="img"
+              aria-label={'Client weights in a ratio of 1 to 1 to ' + skew}
+            >
+              {Array.from({ length: 2 + skew }, (_, i) => {
+                const length = 300 / (2 + skew)
+                return (
+                  <g key={i}>
+                    <rect
+                      x={i * length + 1}
+                      y="5"
+                      width={length - 2}
+                      height="17"
+                      fill={['#7dacd7', '#c1dfdb', '#90e0b8'][Math.min(i, 2)]}
+                    />
+                    {Array.from({ length: 4 }, (_, k) => (
+                      <path
+                        key={k}
+                        d={'M' + (i * length + 4 + k * 4) + ' 8v11'}
+                        stroke="#142622"
+                        strokeWidth="1"
+                      />
+                    ))}
+                  </g>
+                )
+              })}
+            </svg>
+          </div>
           {['FedAvg', 'ADMM', 'Optimum'].map((k, i) => (
             <div key={i} className="keyrow">
               <i style={{ background: i === 2 ? '#fff' : color[i] }} />

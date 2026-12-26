@@ -32,7 +32,7 @@ export const shapes = [
   {
     title: 'Probability surface',
     description:
-      'Three bivariate Gaussian densities, mixed in proportions of 48%, 31% and 21%. Height shows probability density. Point at the surface to sample its height or drag to rotate the axes.',
+      'Three bivariate Gaussian densities, mixed in proportions of 48%, 31% and 21%. Drag the surface to rotate it. The gold slice follows the same x value in every view. Adjacent contours differ in density by 0.005.',
   },
   {
     title: 'Neural network',
@@ -42,7 +42,7 @@ export const shapes = [
   {
     title: 'Efficient frontier',
     description:
-      'Long-only portfolios of two synthetic assets with a 0.15 correlation. Move along the curve to compare expected return and volatility above the minimum-variance point.',
+      'The mint line shows long-only portfolios of two synthetic assets with a 0.15 correlation. Fine curves show how risk changes at other correlations. Move along the curve to compare expected return and volatility above the minimum-variance point.',
   },
   {
     title: 'Distributed network',
@@ -55,10 +55,10 @@ export const shapes = [
       'The AC mark uses straight segments and a semicircle. Drag to change the angle between the 33 outlines.',
   },
 ]
-export function twoAssets(w: number): Point {
+export function twoAssets(w: number, correlation = 0.15): Point {
   const a = 0.1 * (1 - w),
     b = 0.25 * w
-  return [Math.sqrt(a * a + b * b + 2 * 0.15 * a * b), 0.045 * (1 - w) + 0.13 * w]
+  return [Math.sqrt(a * a + b * b + 2 * correlation * a * b), 0.045 * (1 - w) + 0.13 * w]
 }
 export const minWeight = (0.1 ** 2 - 0.15 * 0.1 * 0.25) / (0.1 ** 2 + 0.25 ** 2 - 2 * 0.15 * 0.1 * 0.25)
 // Each segment of the monogram is continuous. The endpoints mirror the header mark.

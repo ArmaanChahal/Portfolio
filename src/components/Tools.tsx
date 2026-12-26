@@ -1,3 +1,5 @@
+import { ProjectMark } from '../art/Preview'
+import { WalkStudy } from '../art/Routes'
 import { useEffect, useRef, useState } from 'react'
 import { Search, Command, Check, CornerDownLeft } from 'lucide-react'
 import {
@@ -55,6 +57,7 @@ export function Recruiter({ open }: { open: Open }) {
             const p = projectById(k)
             return (
               <button key={k} onClick={() => open(k)}>
+                <ProjectMark id={k} />
                 {p.short}
                 <small>{p.developing ? 'In development' : p.stat}</small>
               </button>
@@ -235,22 +238,7 @@ export function Problem() {
         Five labelled servers sit on a ring. A request can start at any server. At each step it moves one
         place clockwise or one place counterclockwise.
       </p>
-      <svg viewBox="0 0 300 160" aria-label="Ring of five connected servers" role="img">
-        <circle cx="150" cy="81" r="64" fill="none" stroke="#86e5bb" strokeDasharray="3 4" />
-        {[0, 1, 2, 3, 4].map((i) => {
-          const a = (2 * Math.PI * i) / 5,
-            x = 150 + 64 * Math.sin(a),
-            y = 81 - 64 * Math.cos(a)
-          return (
-            <g key={i}>
-              <circle cx={x} cy={y} r="14" fill="#112622" stroke="#8dedc5" />
-              <text x={x} y={y + 5} fontSize="14" textAnchor="middle" fill="#edfff7">
-                {i + 1}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
+      <WalkStudy />
       <p>
         How many distinct walks of exactly six steps finish where they started? Count different starting
         servers separately.

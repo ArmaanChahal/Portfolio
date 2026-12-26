@@ -140,7 +140,7 @@ details summary:hover,
   max-height: 265px;
   margin: 26px 0 31px;
 }
-.spotlight .preview-art path {
+.spotlight .preview-art .plot-stroke {
   animation: draw 0.7s ease-out;
 }
 @keyframes draw {
@@ -195,19 +195,12 @@ em {
 .work-list button.current {
   color: var(--mint);
 }
-.work-list button.current:before {
-  position: absolute;
-  left: -18px;
-  width: 2px;
-  background: var(--mint);
-  height: 42%;
-  content: '';
-}
-.work-list svg {
+
+.work-list button > svg:last-child {
   color: var(--muted);
   transition: transform 0.3s;
 }
-.work-list button.current svg {
+.work-list button.current > svg:last-child {
   transform: rotate(90deg);
   color: var(--mint);
 }
@@ -433,7 +426,7 @@ summary::-webkit-details-marker {
 }
 .connections {
   display: grid;
-  grid-template-columns: 25% 1fr;
+  grid-template-columns: minmax(100px, 21%) 20% 1fr;
   align-items: center;
   margin-top: 20px;
   min-height: 260px;
@@ -446,17 +439,8 @@ summary::-webkit-details-marker {
   overflow-wrap: anywhere;
 }
 .connections > div {
-  padding-left: 12%;
-  position: relative;
-}
-.connections > div:before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 11%;
-  height: 1px;
-  left: -5%;
-  background: #385449;
+  display: grid;
+  grid-auto-rows: 1fr;
 }
 .connections button,
 .connections p {
@@ -470,27 +454,6 @@ summary::-webkit-details-marker {
 .connections button span {
   color: var(--muted);
   font: 0.76rem var(--mono);
-}
-.connections > div > :before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -7%;
-  width: 4%;
-  border-left: 1px solid #385449;
-  background: linear-gradient(#385449, #385449) left center/100% 1px no-repeat;
-}
-.connections > div > :first-child:before {
-  top: 50%;
-  background-position: top;
-}
-.connections > div > :last-child:before {
-  bottom: 50%;
-  background-position: bottom;
-}
-.connections > div > :only-child:before {
-  height: 1px;
 }
 /* Contact and digital documents */
 .contact-main {
@@ -672,11 +635,7 @@ summary::-webkit-details-marker {
 .challenge h2 {
   font-size: 2.14rem;
 }
-.challenge > svg {
-  margin: 20px auto;
-  width: 80%;
-  max-height: 180px;
-}
+
 .choices {
   gap: 10px;
   margin: 20px 0;
@@ -800,9 +759,7 @@ summary::-webkit-details-marker {
   .work-list small {
     font-size: 0.75rem;
   }
-  .work-list button.current:before {
-    left: -11px;
-  }
+
   .focus svg {
     display: none;
   }
@@ -870,13 +827,6 @@ summary::-webkit-details-marker {
   .connections {
     display: block;
     min-height: 0;
-  }
-  .connections > div {
-    padding-left: 0;
-  }
-  .connections > div:before,
-  .connections > div > :before {
-    display: none;
   }
   .connections button {
     border-bottom: 1px solid var(--line);

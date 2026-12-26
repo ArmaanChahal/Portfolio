@@ -6,6 +6,7 @@ import { Mark, Brand, Socials, Clock, ResumeMenu, Overlay, Email, Downloads } fr
 import { Figure } from './art/Figure'
 import { Work, Experience, About, Lab } from './components/Sections'
 import { Recruiter, Palette, Problem } from './components/Tools'
+const Waterfront = lazy(() => import('./art/Waterfront'))
 const Study = lazy(() => import('./components/Study'))
 
 export const nav = ['Overview', 'Projects', 'Experience', 'Lab', 'About', 'Contact']
@@ -16,6 +17,7 @@ function readHash(): Panel {
   return projects.find((p) => p.id === key)?.id ?? null
 }
 export default function App() {
+  const [coast, approach] = useState(false)
   const [lens, setLens] = useState<Lens>('All work')
   const [panel, setPanel] = useState<Panel>(null)
   const [active, setActive] = useState('Overview')
@@ -129,6 +131,16 @@ export default function App() {
     })
     document.querySelectorAll('.introduce').forEach((el) => io.observe(el))
     const progress = () => requestAnimationFrame(scroll)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          approach(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '1100px' },
+    )
+    observer.observe(document.getElementById('contact')!)
     scroll()
     window.addEventListener('keydown', keys)
     window.addEventListener('hashchange', navigate)
@@ -138,6 +150,7 @@ export default function App() {
       window.removeEventListener('hashchange', navigate)
       window.removeEventListener('scroll', progress)
       mq.removeEventListener('change', preference)
+      observer.disconnect()
       io.disconnect()
     }
   }, [])
@@ -204,12 +217,20 @@ export default function App() {
         <section id="overview" className="overview" tabIndex={-1} aria-label="Overview">
           <div className="wrap hero">
             <div className="intro">
-              <div className="location">
+              <a
+                className="location"
+                href="#contact"
+                title="See the Vancouver panorama"
+                onClick={(e) => {
+                  e.preventDefault()
+                  jump('contact')
+                }}
+              >
                 <MapPin size={16} />
                 {profile.location}
                 <i />
                 <Clock />
-              </div>
+              </a>
               <h1 aria-label={profile.name}>
                 <span>Armaan</span>
                 <span>
@@ -302,6 +323,9 @@ export default function App() {
             <Downloads />
           </div>
         </div>
+        <Suspense fallback={<div className="inlet-space" />}>
+          {coast ? <Waterfront /> : <div className="inlet-space" />}
+        </Suspense>
         <div className="foot">
           <a href="#overview" aria-label="Back to top">
             <Mark />
