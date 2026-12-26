@@ -1,0 +1,515 @@
+/* Interactive figures and case studies */
+.instrument {
+  background: #0e1616;
+  border-radius: 12px;
+  border: 1px solid #2a3835;
+  padding: 28px 4%;
+  container-type: inline-size;
+}
+.lab-section .instrument {
+  padding: 44px 5%;
+}
+.bench {
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.bench h3 {
+  font-size: clamp(1.35rem, 2.1vw, 2rem);
+  text-wrap: balance;
+}
+.synthetic,
+.status {
+  color: var(--gold);
+  font: 0.76rem var(--mono);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.status {
+  color: var(--mint);
+}
+.ongoing {
+  color: var(--gold);
+}
+.lab-area {
+  min-height: 399px;
+}
+.lab-section .text-button {
+  margin-top: 20px;
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 6%;
+  align-items: center;
+  padding-block: 14px;
+}
+.lab-grid > * {
+  min-width: 0;
+}
+.chart {
+  width: 100%;
+  margin: 16px 0;
+}
+.chart text {
+  font: 14px var(--mono);
+  fill: #a9b9b5;
+}
+.chart .trace {
+  animation: draw 0.64s ease-out;
+}
+.chart .trace[stroke-dasharray] {
+  animation: none;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.controls small,
+.lab-grid small {
+  font-size: 0.895rem;
+}
+.slider {
+  display: block;
+}
+.slider span,
+.keyrow,
+.readouts,
+.field,
+.commands,
+.rerun {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+}
+.slider span,
+.field,
+.readouts {
+  justify-content: space-between;
+}
+.slider output,
+.keyrow b {
+  font: 0.83rem var(--mono);
+  color: var(--mint);
+}
+.slider input {
+  display: block;
+  width: 100%;
+  accent-color: var(--mint);
+  height: 22px;
+  cursor: pointer;
+  margin: 4px 0 0;
+}
+.readouts {
+  text-align: left;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.readouts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.readouts span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.readouts strong {
+  font: 500 clamp(1.02rem, 3.15cqw, 1.6rem) var(--mono);
+  letter-spacing: -0.055em;
+}
+.keyrow {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.keyrow b {
+  margin-left: auto;
+  color: var(--ink);
+}
+.keyrow i,
+td i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+td i {
+  margin-right: 7px;
+}
+.allocation {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.allocation div {
+  transition: width 0.15s;
+}
+.experiment details {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.experiment summary {
+  padding-top: 16px;
+  list-style: none;
+}
+.experiment summary:before {
+  content: '+';
+  margin-right: 10px;
+  color: var(--mint);
+}
+.experiment details[open] summary:before {
+  content: '−';
+}
+.experiment p,
+.pipeline p {
+  margin-top: 14px;
+}
+.experiment ol {
+  color: #b2c3bd;
+  line-height: 1.7;
+}
+.segments {
+  display: flex;
+  border: 1px solid #354842;
+  border-radius: 7px;
+  padding: 3px;
+}
+.segments button {
+  flex: 1;
+  border-radius: 5px;
+  color: #bfcbc8;
+  font-size: 0.855rem;
+  padding: 7px 3px;
+}
+.segments button[aria-pressed='true'] {
+  background: #223b33;
+  color: var(--mint);
+}
+.segments button:hover,
+.rerun:hover {
+  color: var(--ink);
+}
+.field input,
+.field select,
+.study > input {
+  font: 0.89rem var(--mono);
+  border: 1px solid #42564d;
+  color: var(--ink);
+  background: #0c1313;
+  border-radius: 6px;
+  width: 67%;
+  min-width: 0;
+  padding: 10px;
+}
+.field select {
+  appearance: none;
+  background: #0c1313
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='%2398bca9' stroke-width='1.7' fill='none'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E")
+    right 9px center/18px no-repeat;
+  padding-right: 29px;
+  cursor: pointer;
+}
+.field option {
+  background: var(--surface);
+}
+.rerun {
+  color: var(--mint);
+  padding-block: 6px;
+}
+.commands .btn {
+  height: 42px;
+  flex: 1;
+}
+.commands .btn:disabled {
+  opacity: 0.4;
+}
+.commands .round {
+  margin-left: 5px;
+}
+.experiment .event {
+  background: #14231f;
+  color: #c7f3e3;
+  border-left: 2px solid var(--mint);
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+  animation: open 0.2s;
+}
+.experiment table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 0.875rem var(--mono);
+  text-align: right;
+  line-height: 1.5;
+  margin-top: 14px;
+}
+.experiment td,
+.experiment th {
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.experiment td:first-child,
+.experiment th:first-child {
+  text-align: left;
+  font:
+    0.95rem Geist,
+    sans-serif;
+}
+.experiment th,
+.experiment th:first-child {
+  font:
+    0.86rem Geist,
+    sans-serif;
+  color: var(--muted);
+}
+.ring {
+  width: 100%;
+  max-width: 410px;
+  aspect-ratio: 1;
+  margin: auto;
+  position: relative;
+  container-type: inline-size;
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+}
+.ring button,
+.quorum {
+  position: absolute;
+  text-align: center;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+}
+.ring button {
+  background: #121a19;
+  border: 1px solid #3e4d48;
+  border-radius: 100%;
+  width: 24%;
+  aspect-ratio: 1;
+  line-height: 1.26;
+}
+.ring button strong {
+  font: 500 clamp(0.875rem, 4.8cqw, 1.24rem) var(--mono);
+}
+.ring button span,
+.quorum small {
+  display: block;
+  font-size: clamp(0.75rem, 3.48cqw, 0.875rem);
+  max-width: 21cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ring .owner {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #152a23;
+}
+.ring .down,
+.quorum .bad {
+  border-color: #c47975;
+  color: #fcaaa1;
+}
+.ring button:hover {
+  border-color: #fff;
+}
+.quorum {
+  left: 50%;
+  top: 52%;
+  background: #0e1616;
+  border-radius: 50%;
+  width: 32%;
+  aspect-ratio: 1;
+}
+.quorum strong {
+  font: 500 clamp(1rem, 6.4cqw, 1.55rem) var(--mono);
+  color: var(--mint);
+}
+.quorum small {
+  max-width: 100%;
+  white-space: normal;
+}
+.study h2 {
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.study .lead {
+  font-size: 1.1rem;
+  max-width: 42em;
+}
+.study .tags {
+  margin-block: 20px 30px;
+}
+.study .tags span {
+  padding: 6px 9px;
+  font-size: 0.775rem;
+}
+.study .instrument {
+  margin-bottom: 26px;
+}
+.study .preview-art {
+  max-height: 148px;
+}
+.note {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 5%;
+  border-bottom: 1px solid var(--line);
+  padding-block: 24px;
+}
+.note h3 {
+  font-size: 1.09rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.linkbar {
+  margin-block: 24px;
+  gap: 21px;
+  flex-wrap: wrap;
+}
+.next-project {
+  gap: 12px;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.pipeline > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.pipeline button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  position: relative;
+  font-size: 0.9rem;
+  color: var(--muted);
+  border: 1px solid #35423f;
+  padding: 16px 4px;
+  border-radius: 7px;
+}
+.pipeline button:not(:last-child):after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -25px;
+  width: 24px;
+  height: 1px;
+  background: #547767;
+}
+.pipeline [aria-pressed='true'] {
+  color: var(--mint);
+  background: #193229;
+  border-color: var(--mint);
+}
+.pipeline p {
+  min-height: 6.6em;
+}
+@container (max-width:650px) {
+  .lab-grid {
+    grid-template-columns: 100%;
+    gap: 30px;
+  }
+  .readouts {
+    gap: 8px;
+  }
+  .readouts span {
+    font-size: 0.78rem;
+  }
+  .chart text {
+    font-size: 16px;
+  }
+  .lab-grid {
+    padding-top: 0;
+  }
+  .controls {
+    gap: 12px;
+  }
+  .segments button {
+    padding-block: 10px;
+  }
+  .pipeline > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .pipeline button:after {
+    display: none;
+  }
+  .pipeline button {
+    font-size: 0.84rem;
+  }
+  .slider span {
+    font-size: 0.87rem;
+  }
+  .slider output {
+    font-size: 0.79rem;
+  }
+  .experiment table,
+  .experiment td:first-child,
+  .experiment th,
+  .experiment th:first-child {
+    font-size: 0.77rem;
+  }
+  .experiment td i {
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+  }
+  .experiment .event {
+    padding: 10px;
+  }
+}
+@media (max-width: 740px) {
+  .lab-section .instrument,
+  .study .instrument {
+    padding: 22px 5%;
+  }
+  .study .instrument {
+    margin-inline: -4%;
+  }
+  .study .lead {
+    font-size: 1rem;
+  }
+  .lab-area {
+    min-height: 570px;
+  }
+  .bench {
+    margin-bottom: 22px;
+    gap: 10px;
+  }
+  .note {
+    display: block;
+    padding-block: 20px;
+  }
+  .note h3 {
+    margin-bottom: 8px;
+  }
+  .lab-section .filters {
+    gap: 5px;
+  }
+  .lab-section .filters button {
+    font-size: 0.815rem;
+    padding: 9px 6px;
+  }
+  .synthetic {
+    font-size: 0.75rem;
+  }
+  .experiment summary {
+    font-size: 0.86rem;
+  }
+  .experiment td {
+    overflow-wrap: anywhere;
+  }
+}

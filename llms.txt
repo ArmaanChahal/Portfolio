@@ -1,0 +1,20 @@
+# Armaan Singh Chahal
+
+> Portfolio of a computing science student in Vancouver, BC. The experiments use synthetic data. Development targets and incoming roles are explicitly labelled.
+
+## Profile
+
+- [Text profile](https://armaanchahal.github.io/Portfolio/portfolio.md)
+- [Structured profile](https://armaanchahal.github.io/Portfolio/resume.json)
+- [Software Engineering / ML](https://armaanchahal.github.io/Portfolio/Armaan-Chahal-Engineering.pdf)
+- [Quantitative Development / Research](https://armaanchahal.github.io/Portfolio/Armaan-Chahal-Quant.pdf)
+
+## Case studies
+
+- [Quantitative Equity Research & Portfolio Optimization](https://armaanchahal.github.io/Portfolio/#project/equity) · Implemented
+- [High-Performance Tick Data Engine](https://armaanchahal.github.io/Portfolio/#project/ticks) · Implemented
+- [Distributed Key-Value Store](https://armaanchahal.github.io/Portfolio/#project/store) · In development
+- [AI Clinic](https://armaanchahal.github.io/Portfolio/#project/clinic) · Implemented
+- [Market Microstructure & Optimal Execution](https://armaanchahal.github.io/Portfolio/#project/execution) · In development
+- [PyTorch to TVM Compilation Pipeline](https://armaanchahal.github.io/Portfolio/#project/compiler) · Implemented
+- [Federated Learning Across Heterogeneous Clients](https://armaanchahal.github.io/Portfolio/#project/federated) · Implemented
