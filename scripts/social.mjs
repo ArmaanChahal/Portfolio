@@ -25,16 +25,61 @@ try {
     canvas.width = 1200
     canvas.height = 630
     const c = canvas.getContext('2d')
-    c.fillStyle = '#0a0e0f'
+    const [stars, corona] = await Promise.all(
+      ['night-sky', 'corona'].map(async (name) => {
+        const img = new Image()
+        img.src = './' + name + '.webp'
+        await img.decode()
+        return img
+      }),
+    )
+    c.drawImage(stars, 0, 0, 1200, 630)
+    const shadow = c.createLinearGradient(0, 0, 900, 0)
+    shadow.addColorStop(0, '#090e10')
+    shadow.addColorStop(0.43, '#090e10dc')
+    shadow.addColorStop(1, '#090e1010')
+    c.fillStyle = shadow
     c.fillRect(0, 0, 1200, 630)
-    const gradient = c.createRadialGradient(882, 294, 0, 882, 294, 392)
-    gradient.addColorStop(0, '#112b24')
-    gradient.addColorStop(1, '#0a0e0f')
-    c.fillStyle = gradient
-    c.fillRect(470, 0, 730, 630)
-    c.fillStyle = '#84ccac11'
-    for (let x = 595; x < 1200; x += 45) c.fillRect(x, 0, 1, 630)
-    for (let y = 0; y < 630; y += 45) c.fillRect(595, y, 605, 1)
+    const r = 0.135 * 628
+    c.save()
+    c.translate(569 + 0.682 * 628, 113 + 0.285 * 422)
+    c.strokeStyle = '#ffdeb44b'
+    for (const radius of [1.24, 1.42]) {
+      c.beginPath()
+      c.arc(0, 0, r * radius, 0, Math.PI * 2)
+      c.stroke()
+      c.setLineDash([2, 3])
+    }
+    c.setLineDash([])
+    c.strokeStyle = '#b6d8dc50'
+    for (const scale of [1, 1.13, 1.37]) {
+      c.beginPath()
+      c.ellipse(0, 0, 2.41 * r * scale, 0.66 * r * scale, -0.45, 0, Math.PI * 2)
+      c.stroke()
+    }
+    c.drawImage(corona, -2.5 * r, -2.5 * r, 5 * r, 5 * r)
+    c.beginPath()
+    c.fillStyle = '#030709'
+    c.arc(0, 0, r, 0, Math.PI * 2)
+    c.fill()
+    c.translate(0.634 * r, -0.773 * r)
+    const flare = c.createRadialGradient(0, 0, 0, 0, 0, 39)
+    flare.addColorStop(0, '#fff')
+    flare.addColorStop(0.068, '#fff7d2')
+    flare.addColorStop(0.25, '#ffab5396')
+    flare.addColorStop(1, '#f6953800')
+    c.fillStyle = flare
+    c.fillRect(-39, -39, 78, 78)
+    const ray = c.createLinearGradient(-80, 0, 80, 0)
+    ray.addColorStop(0, '#ffeab800')
+    ray.addColorStop(0.5, '#ffffef')
+    ray.addColorStop(1, '#ffeab800')
+    c.fillStyle = ray
+    c.fillRect(-80, -0.5, 160, 1)
+    c.rotate(-0.96)
+    c.scale(0.66, 1)
+    c.fillRect(-80, -0.5, 160, 1)
+    c.restore()
     c.drawImage(document.querySelector('canvas.painted'), 569, 113, 628, 422)
     c.fillStyle = '#8dedc5'
     c.font = '500 18px "JetBrains Mono"'

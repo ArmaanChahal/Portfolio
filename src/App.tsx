@@ -13,15 +13,17 @@ import {
   Email,
   Downloads,
 } from './components/UI'
+import { Sky } from './art/Sky'
 import { Figure } from './art/Figure'
 import { Work, Experience, About, Lab } from './components/Sections'
 import { Recruiter, Palette, Problem } from './components/Tools'
+const Eclipse = lazy(() => import('./art/Eclipse'))
 const Waterfront = lazy(() => import('./art/Waterfront'))
 const ResumeReader = lazy(() => import('./components/ResumeReader'))
 const Study = lazy(() => import('./components/Study'))
 
 export const nav = ['Overview', 'Projects', 'Experience', 'Lab', 'About', 'Contact']
-type Panel = 'summary' | 'search' | 'problem' | 'menu' | ProjectId | null
+type Panel = 'eclipse' | 'summary' | 'search' | 'problem' | 'menu' | ProjectId | null
 
 function readHash(): Panel {
   const key = location.hash.replace('#project/', '')
@@ -229,6 +231,7 @@ export default function App() {
       <main>
         <section id="overview" className="overview" tabIndex={-1} aria-label="Overview">
           <div className="wrap hero">
+            <Sky reduced={reduce} />
             <div className="intro">
               <a
                 className="location"
@@ -282,6 +285,7 @@ export default function App() {
               </div>
             </div>
             <Figure
+              eclipse={() => setPanel('eclipse')}
               highlight={highlight}
               reduced={reduce}
               blocked={panel !== null || resume !== null}
@@ -342,7 +346,7 @@ export default function App() {
           </div>
         </div>
         <Suspense fallback={<div className="inlet-space" />}>
-          {coast ? <Waterfront /> : <div className="inlet-space" />}
+          {coast ? <Waterfront eclipse={() => setPanel('eclipse')} /> : <div className="inlet-space" />}
         </Suspense>
         <div className="foot">
           <a href="#overview" aria-label="Back to top">
@@ -374,6 +378,13 @@ export default function App() {
       {panel === 'menu' && (
         <Overlay name="Navigation" compact close={close}>
           <nav className="mobile-menu">{links}</nav>
+        </Overlay>
+      )}
+      {panel === 'eclipse' && (
+        <Overlay name="Solar eclipse" close={close}>
+          <Suspense fallback={<div className="wait">Drawing the Vancouver skyline…</div>}>
+            <Eclipse reduced={reduce} />
+          </Suspense>
         </Overlay>
       )}
       {panel === 'summary' && (

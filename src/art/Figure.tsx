@@ -1,3 +1,4 @@
+import { EclipseSun } from './Sky'
 import { backdrop } from './backdrop'
 import {
   useEffect,
@@ -53,6 +54,7 @@ type SurfaceProps = {
   readout: RefObject<HTMLSpanElement | null>
   onTap?: () => void
   showMath?: boolean
+  eclipse?: () => void
 }
 function Surface({
   index,
@@ -65,6 +67,7 @@ function Surface({
   onTap,
   readout,
   showMath,
+  eclipse,
 }: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const baked = useRef<ImageBitmap | undefined>(undefined)
@@ -252,6 +255,7 @@ function Surface({
   return (
     <>
       <div className="plot">
+        {!expanded && eclipse && <EclipseSun open={eclipse} visible={index === 0} />}
         {!ready && <Still />}
         <canvas
           ref={canvas}
@@ -391,8 +395,9 @@ type Props = {
   blocked: boolean
   highlight: number | null
   open: (id: ProjectId) => void
+  eclipse: () => void
 }
-export function Figure({ reduced, blocked, open, highlight }: Props) {
+export function Figure({ reduced, blocked, open, highlight, eclipse }: Props) {
   const el = useRef<HTMLElement>(null)
   const [selected, select] = useState(0)
   const [expanded, setExpanded] = useState(false)
@@ -555,7 +560,7 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
     )
   }
   return (
-    <figure ref={el} className="figure" aria-label="Interactive mathematical figures">
+    <figure ref={el} className="figure" data-model={index} aria-label="Interactive mathematical figures">
       <div className="fig-grid" />
       <div className="fiducials" aria-hidden="true">
         <i />
@@ -567,6 +572,7 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
         index={index}
         reduced={reduced}
         move={move}
+        eclipse={eclipse}
         tick={tick}
         onDrag={drag}
         onInspect={inspect}

@@ -47,7 +47,13 @@ const inks = [
     windows: '#ffdb99',
   },
 ]
-export function drawHarbour(canvas: HTMLCanvasElement, mode: number, width: number, panorama = false) {
+export function drawHarbour(
+  canvas: HTMLCanvasElement,
+  mode: number,
+  width: number,
+  panorama = false,
+  foreground = false,
+) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const c = ctx
@@ -130,6 +136,9 @@ export function drawHarbour(canvas: HTMLCanvasElement, mode: number, width: numb
     }
   }
   c.globalAlpha = 1
+  // Clear only the sky in the eclipse composite. Consuming the same seeded
+  // strokes above keeps every roof, mountain and window at its original position.
+  if (foreground) c.clearRect(0, 0, 1600, 390)
   function ridge(pins: Point[], ink: string, amplitude: number, snow: boolean) {
     function split(a: Point, b: Point): Point[] {
       const span = b[0] - a[0]

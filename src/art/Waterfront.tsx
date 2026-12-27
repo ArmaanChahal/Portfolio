@@ -3,7 +3,7 @@ import { Clock } from '../components/UI'
 import { Download } from 'lucide-react'
 import { drawHarbour, skies } from './harbour'
 
-export default function Waterfront() {
+export default function Waterfront({ eclipse }: { eclipse: () => void }) {
   const [mode, setMode] = useState(1)
   const canvas = useRef<HTMLCanvasElement>(null)
   const rail = useRef<HTMLDivElement>(null)
@@ -47,6 +47,9 @@ export default function Waterfront() {
               {name}
             </button>
           ))}
+          <button className="coast-eclipse" aria-haspopup="dialog" onClick={eclipse}>
+            <span aria-hidden="true" /> Eclipse
+          </button>
           <button
             onClick={save}
             className="save-print"

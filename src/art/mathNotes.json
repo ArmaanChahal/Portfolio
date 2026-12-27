@@ -1,6 +1,15 @@
 {
   "reviewed": "2026-12-27",
   "credit": "Original explanations and calculations for these drawings. The reference articles are by Wikipedia contributors.",
+  "eclipse": {
+    "title": "Two overlapping discs",
+    "formula": "F = 2(arccos u − u√(1 − u²)) / π",
+    "detail": "Both discs have radius r and their centres are d apart. Set u = d/(2r). Double the area on one side of the gold chord and divide by πr² to get the fraction covered, F.",
+    "source": {
+      "title": "Circular segment",
+      "url": "https://en.wikipedia.org/wiki/Circular_segment"
+    }
+  },
   "figures": [
     {
       "title": "Probability surface",
