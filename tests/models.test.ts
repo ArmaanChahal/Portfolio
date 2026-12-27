@@ -1,3 +1,9 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import mathNotes from '../src/art/mathNotes.json'
+import pages from '../src/components/resumeText.json'
+import { shapes } from '../src/art/geometry'
+import { resumes } from '../src/data'
 import { contours } from '../src/art/Contours'
 import { positions } from '../src/art/Routes'
 import { messageRoute, scaleCosts } from '../src/lab/Charts'
@@ -189,4 +195,40 @@ it('the ring challenge counts all starts and excludes non-returning paths', () =
       if ((sequence.at(-1)! + start + 10) % 5 === start) returns++
     }
   expect(returns).toBe(100)
+})
+
+it('each visualization has local notes and verifiable article links', () => {
+  expect(mathNotes.figures.map((n) => n.title)).toEqual(shapes.map((s) => s.title))
+  for (const note of mathNotes.figures) {
+    expect(note.sources.length).toBeGreaterThan(0)
+    expect(note.formula.length).toBeGreaterThan(8)
+    for (const source of note.sources)
+      expect(new URL(source.url).origin).toBe('https://en.wikipedia.org')
+  }
+})
+it('the three summands in the readout agree with the plotted height', () => {
+  for (const [x, y] of [
+    [0, 0],
+    [1.3, -0.4],
+    [-1.96, -1.13],
+    [3.1, 0.87],
+  ]) {
+    const terms: number[] = []
+    const total = density(x, y, terms)
+    expect(terms).toHaveLength(3)
+    expect(terms.every((t) => t >= 0)).toBe(true)
+    expect(terms.reduce((a, b) => a + b, 0)).toBeCloseTo(total, 12)
+  }
+})
+it('previews match both current public PDFs and do not embed external code', () => {
+  for (const r of resumes) {
+    const pdf = readFileSync('public/' + r.file)
+    const doc = pages[r.file as keyof typeof pages]
+    expect(doc.sha256).toBe(createHash('sha256').update(pdf).digest('hex'))
+    expect(doc.lines.join(' ')).not.toMatch(/Singh|1411@gmail/)
+    expect(doc.lines[0]).toBe('Armaan Chahal')
+    const svg = readFileSync('public/' + r.file.replace('.pdf', '.svg'), 'utf8')
+    expect(svg).toContain('viewBox="0 0 612 792"')
+    expect(svg).not.toMatch(/<script|<image|href="(?!#)/)
+  }
 })

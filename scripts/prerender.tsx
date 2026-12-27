@@ -55,7 +55,7 @@ await save(
     ]),
     '## Skills',
     ...skills.map((s) => s.group + ' · ' + s.items.join(', ')),
-    '## Résumés',
+    '## Resumes',
     ...structured.resumes.map((r) => '[' + r.label + '](' + r.url + ')'),
   ].join('\n\n') + '\n',
 )

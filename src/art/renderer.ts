@@ -188,7 +188,7 @@ export function inspectDensity(c: Ctx, cam: Camera, cursor: Point) {
   for (let j = 0; j <= M; j += 3) for (let i = 0; i <= N; i += 3) consider(i, j)
   const [a, b] = [x, z]
   for (let j = b - 3; j <= b + 3; j += 0.5) for (let i = a - 3; i <= a + 3; i += 0.5) consider(i, j)
-  if (best > 115 ** 2) return
+  if (best > 115 ** 2) return ''
   const p = at(x, z, cam),
     xv = (x / N) * 6.9 - 3.45,
     zv = (z / M) * 5.65 - 2.825
@@ -216,7 +216,10 @@ export function inspectDensity(c: Ctx, cam: Camera, cursor: Point) {
     '#c2d9cf',
     '16px monospace',
   )
-  label(c, [left + 10, top + 43], 'f(x, y) = ' + density(xv, zv).toFixed(5), gold, '17px monospace')
+  const terms: number[] = []
+  const value = density(xv, zv, terms)
+  label(c, [left + 10, top + 43], 'f(x, y) = ' + value.toFixed(5), gold, '17px monospace')
+  return terms.map((v) => v.toFixed(5)).join(' + ') + ' ≈ ' + value.toFixed(5)
 }
 
 // Sweep a vertical section through the cached surface without repainting the mesh.
@@ -347,6 +350,7 @@ function plotRing(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
     if (i === primary) label(c, [0, y < 253 ? -50 : 74], 'Primary', gold, '16px monospace')
     c.restore()
   })
+  return [0, 1, 2].map((offset) => 'N' + (((primary + offset) % 5) + 1)).join('  →  ')
 }
 function network(c: Ctx, cam: Camera, ring: boolean, cursor?: Point, phase?: number) {
   if (ring) return plotRing(c, cam, cursor, phase)
@@ -440,6 +444,16 @@ function network(c: Ctx, cam: Camera, ring: boolean, cursor?: Point, phase?: num
       }
     }),
   )
+  if (!chosen) return ''
+  const layer = columns.findIndex((col) => col.includes(chosen))
+  return (
+    ['Input', 'Hidden 1', 'Hidden 2', 'Output'][layer] +
+    '  ·  ' +
+    (counts[layer - 1] ?? 0) +
+    ' in  ·  ' +
+    (counts[layer + 1] ?? 0) +
+    ' out'
+  )
 }
 function frontier(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   const curve: Point[] = []
@@ -516,6 +530,15 @@ function frontier(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   const [risk, ret] = twoAssets(w)
   label(c, [16, p[1] + 4], (100 * ret).toFixed(2) + '%', gold)
   label(c, [p[0] - 22, 451], (100 * risk).toFixed(2) + '%', gold)
+  return (
+    'w ' +
+    (100 * w).toFixed(1) +
+    '%  ·  σ ' +
+    (risk * 100).toFixed(2) +
+    '%  ·  E[R] ' +
+    (ret * 100).toFixed(2) +
+    '%'
+  )
 }
 function initials(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
   const x = cursor ? (cursor[0] - 380) / 290 : 0
@@ -592,12 +615,22 @@ function initials(c: Ctx, cam: Camera, cursor?: Point, phase?: number) {
       path(c, pts, j === 0 ? gold : '#76fac9a5', j === 0 ? 2 : 1)
     }
   pin(c, [661, 365], mint)
+  return (
+    'θ = ' +
+    ((angle * 180) / Math.PI).toFixed(1) +
+    '°  ·  Δ = (' +
+    (1.78 * Math.cos(angle)).toFixed(2) +
+    ', ' +
+    (2.4 * Math.sin(angle)).toFixed(2) +
+    ')'
+  )
 }
 export function paint(c: Ctx, idx: number, cam: Camera, cursor?: Point, phase?: number) {
   if (idx === 0) distribution(c, cam)
-  if (idx === 1 || idx === 3) network(c, cam, idx === 3, cursor, phase)
-  if (idx === 2) frontier(c, cam, cursor, phase)
-  if (idx === 4) initials(c, cam, cursor, phase)
+  if (idx === 1 || idx === 3) return network(c, cam, idx === 3, cursor, phase)
+  if (idx === 2) return frontier(c, cam, cursor, phase)
+  if (idx === 4) return initials(c, cam, cursor, phase)
+  return ''
 }
 
 // Match samples by row and column to retain spatial coherence during morphs.

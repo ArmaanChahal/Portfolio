@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { projects, resumes, profile } from '../src/data'
+import notes from '../src/art/mathNotes.json' with { type: 'json' }
 
 // Intercept the production artifact under the real repository prefix.
 // No live profile, market data or external host is needed.
@@ -81,12 +82,45 @@ test('recruiter summary, verified email and both PDF downloads', async ({ page, 
   await overflow(page)
   await close(page)
   for (const resume of resumes) {
-    await button(page, 'Résumés').click()
-    const dl = page.waitForEvent('download', { timeout: 8000 })
+    await button(page, 'Resumes').click()
+    const downloads: string[] = []
+    page.on('download', (d) => downloads.push(d.suggestedFilename()))
     await page.locator('.resume-menu').getByText(resume.label).click()
+    await expect(dialog).toHaveAccessibleName('Resume preview')
+    const region = dialog.getByRole('region', { name: resume.label + ' resume' })
+    await expect(region).toBeVisible()
+    await expect(button(page, page.viewportSize()!.width <= 640 ? 'Text' : 'Page')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await button(page, 'Text').click()
+    await expect(region.getByRole('heading', { name: 'Armaan Chahal' })).toBeVisible()
+    await expect(region).toContainText('50+ hours weekly')
+    await expect(region).toContainText(profile.email)
+    await button(page, 'Page').click()
+    await expect(region.getByRole('img')).toHaveAttribute(
+      'src',
+      './' + resume.file.replace('.pdf', '.svg'),
+    )
+    await expect
+      .poll(() => region.getByRole('img').evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBe(612)
+    await expect(region.getByRole('link', { name: profile.email })).toHaveAttribute(
+      'href',
+      'mailto:' + profile.email,
+    )
+    await button(page, 'Zoom in').click()
+    await expect(page.getByTitle('Fit width')).toHaveText('125%')
+    await overflow(page)
+    await page.getByTitle('Fit width').click()
+    expect(downloads).toHaveLength(0)
+    const dl = page.waitForEvent('download', { timeout: 8000 })
+    await dialog.getByRole('link', { name: 'Download PDF' }).click()
     const result = await dl
     expect(result.suggestedFilename()).toBe(resume.file)
     expect(result.url()).toBe(baseURL + resume.file)
+    await close(page)
+    await expect(button(page, 'Resumes')).toBeFocused()
   }
   // Browser-managed downloads bypass Playwright's network interception.
   // Exercise the real static download links too and verify the complete files.
@@ -94,7 +128,10 @@ test('recruiter summary, verified email and both PDF downloads', async ({ page, 
   await staticPage.goto(pathToFileURL(resolve('dist/index.html')).href)
   for (const resume of resumes) {
     const dl = staticPage.waitForEvent('download')
-    await staticPage.locator('footer').getByText(resume.label).click()
+    await staticPage
+      .locator('footer')
+      .getByRole('link', { name: 'Download ' + resume.label + ' PDF' })
+      .click()
     const result = await dl
     expect(result.suggestedFilename()).toBe(resume.file)
     expect((await readFile(await result.path())).equals(await readFile('public/' + resume.file))).toBe(
@@ -183,14 +220,16 @@ test('skill graph, pipeline and original mathematics challenge', async ({ page }
   await button(page, '100').click()
   await expect(page.locator('.challenge [role=status]')).toContainText('Correct')
 })
-test('active motion, scroll-driven morph, and manual opt-out', async ({ page }) => {
+test('manual selection survives scroll, topic previews and motion opt-out', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(page.locator('html')).not.toHaveClass(/still-mode/)
+  await button(page, 'Geometric initials').click()
+  await page.locator('.intro').getByText('neural networks').hover()
   await page.evaluate(() => {
     const f = document.querySelector('.figure')!.getBoundingClientRect()
     scrollBy(0, f.y + f.height * 0.25 - 90)
   })
-  await expect(page.locator('figcaption')).toContainText('Neural network')
+  await expect(page.locator('figcaption')).toContainText('Geometric initials')
   await button(page, 'Reduce motion').click()
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/still-mode/)
@@ -222,7 +261,7 @@ test('compact layouts keep the plot, menus and diagrams within the viewport', as
   for (const width of widths) {
     await page.setViewportSize({ width, height: 760 })
     await overflow(page)
-    await button(page, 'Résumés').click()
+    await button(page, 'Resumes').click()
     const menu = (await page.locator('.resume-menu .downloads').boundingBox())!
     expect(menu.x).toBeGreaterThanOrEqual(0)
     expect(menu.x + menu.width).toBeLessThanOrEqual(width)
@@ -268,34 +307,37 @@ test('finds roles and copies the same email as the structured profile', async ({
   expect(json.education.graduation).toBe('December 2027')
 })
 
-test('automatic figures advance, pause, resume and loop without any next clicks', async ({ page }) => {
+test('the view holds indefinitely, optional playback wraps and selection stops it', async ({ page }) => {
   const caption = page.locator('figcaption')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const stop = button(page, 'Pause visualizations')
-  await expect(stop).toBeVisible()
-  await expect(caption).toContainText('Neural network', { timeout: 11500 })
-  await stop.click()
+  await button(page, 'Geometric initials').click()
   await expect(button(page, 'Play visualizations')).toBeVisible()
-  const control = caption.getByRole('slider')
-  await control.press('End')
-  await expect(caption).toContainText('Geometric initials')
+  await expect(page.locator('.timeline,.elapsed')).toHaveCount(0)
   await page.clock.install()
-  await page.clock.runFor(7500)
+  await page.clock.fastForward(68000)
   await expect(caption).toContainText('Geometric initials')
   await button(page, 'Play visualizations').click()
-  await expect(caption).toContainText('Probability surface', { timeout: 11000 })
+  await expect(button(page, 'Pause visualizations')).toBeVisible()
+  await page.locator('.figure canvas').hover()
+  await expect(page.locator('#figure-formula')).toBeVisible()
+  await page.clock.fastForward(34000)
+  await expect(caption).toContainText('Geometric initials')
+  await page.mouse.move(1, 1)
+  await expect(page.locator('#figure-formula')).toBeHidden()
+  await page.clock.fastForward(19000)
+  await expect(caption).toContainText('Probability surface')
+  await button(page, 'Neural network').click()
+  await expect(button(page, 'Play visualizations')).toBeVisible()
+  await page.clock.fastForward(39000)
+  await expect(caption).toContainText('Neural network')
 })
-test('the track previews by pointer, supports keyboard navigation and respects reduced motion', async ({
-  page,
-}) => {
-  const caption = page.locator('figcaption'),
-    track = caption.getByRole('slider')
-  await expect(page.locator('.elapsed')).toHaveCount(0)
-  const box = (await track.boundingBox())!
-  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2)
-  await expect(track).toHaveAttribute('aria-valuenow', '4')
+test('choose by name or keyboard and jump to the correct study', async ({ page }) => {
+  const caption = page.locator('figcaption')
+  const choice = button(page, 'Distributed network')
+  await choice.click()
+  await expect(choice).toHaveAttribute('aria-pressed', 'true')
   await expect(caption).toContainText('Distributed network')
-  await track.press('ArrowLeft')
+  await choice.press('ArrowLeft')
   await expect(caption).toContainText('Efficient frontier')
   await button(page, 'Expand visualization').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Equity research' }).click()
@@ -315,9 +357,7 @@ test('the static profile, metadata and logo use the short name', async ({ page }
       ),
     ),
   )
-  expect(files.every((s) => s.includes('Armaan Chahal') && !s.toLowerCase().includes('singh'))).toBe(
-    true,
-  )
+  expect(files.every((s) => s.includes('Armaan Chahal') && !/singh|résumé/i.test(s))).toBe(true)
 })
 test('dragging on the frontier moves risk and updates the allocation', async ({ page }) => {
   await page.locator('#lab').scrollIntoViewIfNeeded()
@@ -510,4 +550,111 @@ test('the waterfront changes ink palettes and exports a 4800-pixel PNG', async (
   expect(data.readUInt32BE(16)).toBe(4800)
   expect(data.readUInt32BE(20)).toBe(1170)
   await overflow(page)
+})
+
+test('all formulas, live values and sources work locally', async ({ page }) => {
+  const external: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('wikipedia.org')) external.push(r.url())
+  })
+  const plot = page.locator('.figure>.plot canvas')
+  const note = page.locator('#figure-formula')
+  const caption = page.locator('figcaption')
+  for (const item of notes.figures) {
+    await caption.getByRole('button', { name: item.title, exact: true }).click()
+    await plot.hover()
+    await expect(note).toBeVisible()
+    await expect(note).toContainText(item.formula)
+    const box = (await plot.boundingBox())!
+    const read = note.locator('.sample-value')
+    await page.mouse.move(box.x + 0.28 * box.width, box.y + 0.46 * box.height)
+    await expect(read).not.toHaveText(item.fallback)
+    const value = await read.innerText()
+    await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.51)
+    await expect(read).not.toHaveText(value)
+    await page.keyboard.press('Escape')
+    await expect(note).toBeHidden()
+    await button(page, 'Expand visualization').click()
+    const panel = page.locator('#figure-detail')
+    await expect(panel.getByRole('heading')).toHaveText(item.subject)
+    await expect(panel).toContainText(item.formula)
+    for (const source of item.sources)
+      await expect(panel.getByRole('link', { name: source.title })).toHaveAttribute('href', source.url)
+    await overflow(page)
+    await close(page)
+  }
+  expect(external).toEqual([])
+})
+test('math is available by keyboard and pinned across changes', async ({ page }) => {
+  const pin = button(page, 'Keep math visible')
+  await pin.press('Enter')
+  await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Neural network').click()
+  await expect(page.locator('#figure-formula')).toBeVisible()
+  await expect(page.locator('#figure-formula')).toContainText(notes.figures[1].formula)
+  await pin.click()
+  await expect(page.locator('#figure-formula')).toBeHidden()
+})
+test('touch or focus the model to see its formula', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'desktop') {
+    await button(page, 'Expand visualization').focus()
+    await page.locator('.figure canvas').press('ArrowRight')
+    await expect(page.locator('#figure-formula')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#figure-formula')).toBeHidden()
+    return
+  }
+  const expression = page.locator('#figure-formula')
+  await page.locator('.figure canvas').tap()
+  await expect(expression).toBeVisible()
+  await page.locator('.figure canvas').tap()
+  await expect(expression).toBeHidden()
+})
+test('preview from recruiter, footer and commands, with no PDF requests', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('.pdf')) requests.push(r.url())
+  })
+  const reader = page.getByRole('dialog', { name: 'Resume preview' })
+  await button(page, 'Recruiter view').click()
+  await page.locator('dialog').getByText(resumes[0].label).click()
+  await expect(reader.getByRole('region')).toHaveAccessibleName(resumes[0].label + ' resume')
+  await button(page, 'Quant / Research').click()
+  await expect(reader.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+    'href',
+    './' + resumes[1].file,
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Recruiter view' })).toBeVisible()
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+  await close(page)
+  await page.locator('footer').getByText(resumes[1].label).click()
+  await expect(reader.getByRole('region')).toHaveAccessibleName(resumes[1].label + ' resume')
+  await close(page)
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox').fill(resumes[0].label)
+  await page.keyboard.press('Enter')
+  await expect(reader.getByRole('region')).toHaveAccessibleName(resumes[0].label + ' resume')
+  await close(page)
+  expect(requests).toEqual([])
+})
+test('the inspector and both reading modes pass accessibility checks', async ({ page }) => {
+  const check = async () => {
+    const report = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(report.violations.map((v) => [v.id, v.nodes[0]?.target, v.nodes[0]?.failureSummary])).toEqual(
+      [],
+    )
+  }
+  await button(page, 'Expand visualization').click()
+  await expect(page.locator('dialog canvas')).toHaveClass('painted')
+  await check()
+  await close(page)
+  await button(page, 'Resumes').click()
+  await page.locator('.resume-menu').getByText(resumes[0].label).click()
+  await button(page, 'Page').click()
+  await check()
+  await button(page, 'Text').click()
+  await check()
 })

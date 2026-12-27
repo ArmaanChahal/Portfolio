@@ -1,12 +1,23 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { animate } from 'motion/mini'
-import { Menu, Search, MapPin, ArrowDown, Activity, Pause, Play } from 'lucide-react'
-import { profile, jobs, projectById, projects, type Lens, type ProjectId } from './data'
-import { Mark, Brand, Socials, Clock, ResumeMenu, Overlay, Email, Downloads } from './components/UI'
+import { Menu, Search, MapPin, ArrowDown, Activity, Pause, Play, Download } from 'lucide-react'
+import { profile, resumes, jobs, projectById, projects, type Lens, type ProjectId } from './data'
+import {
+  Mark,
+  Brand,
+  Socials,
+  Clock,
+  ResumeMenu,
+  ResumeContext,
+  Overlay,
+  Email,
+  Downloads,
+} from './components/UI'
 import { Figure } from './art/Figure'
 import { Work, Experience, About, Lab } from './components/Sections'
 import { Recruiter, Palette, Problem } from './components/Tools'
 const Waterfront = lazy(() => import('./art/Waterfront'))
+const ResumeReader = lazy(() => import('./components/ResumeReader'))
 const Study = lazy(() => import('./components/Study'))
 
 export const nav = ['Overview', 'Projects', 'Experience', 'Lab', 'About', 'Contact']
@@ -24,6 +35,7 @@ export default function App() {
   const [reduce, toggle] = useState(false)
   const [expanded, setExpanded] = useState<string[]>([])
   const [highlight, preview] = useState<number | null>(null)
+  const [resume, setResume] = useState<number | null>(null)
   const [notice, notify] = useState('')
   const bar = useRef<HTMLDivElement>(null)
   const suppressMotion = useRef(false)
@@ -95,6 +107,7 @@ export default function App() {
     const keys = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
+        if (document.querySelector('dialog[aria-label="Resume preview"]')) return
         setPanel((previous) => (previous === 'search' ? readHash() : 'search'))
       }
       if (e.key === 'Escape') {
@@ -174,7 +187,7 @@ export default function App() {
   ))
   const caseStudy = projects.find((p) => p.id === panel)
   return (
-    <>
+    <ResumeContext.Provider value={setResume}>
       <a href="#projects" className="skip">
         Skip to projects
       </a>
@@ -268,7 +281,12 @@ export default function App() {
                 <Socials />
               </div>
             </div>
-            <Figure highlight={highlight} reduced={reduce} blocked={panel !== null} open={openProject} />
+            <Figure
+              highlight={highlight}
+              reduced={reduce}
+              blocked={panel !== null || resume !== null}
+              open={openProject}
+            />
           </div>
           <div className="highlights">
             <div className="wrap">
@@ -319,7 +337,7 @@ export default function App() {
             <Socials />
           </div>
           <div>
-            <h3>Download a résumé</h3>
+            <h3>Resumes</h3>
             <Downloads />
           </div>
         </div>
@@ -394,9 +412,24 @@ export default function App() {
           </Suspense>
         </Overlay>
       )}
+      {resume !== null && (
+        <Overlay
+          name="Resume preview"
+          close={() => setResume(null)}
+          action={
+            <a className="save-resume" href={'./' + resumes[resume].file} download>
+              <Download size={16} /> Download PDF
+            </a>
+          }
+        >
+          <Suspense fallback={<div className="wait">Opening resume…</div>}>
+            <ResumeReader index={resume} choose={setResume} />
+          </Suspense>
+        </Overlay>
+      )}
       <div className={notice ? 'notification visible' : 'notification'} role="status">
         {notice}
       </div>
-    </>
+    </ResumeContext.Provider>
   )
 }

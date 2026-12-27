@@ -5,14 +5,16 @@ export const components = [
   [0.31, 2.05, 0.98, 0.9, 0.87, 0.34],
   [0.21, -1.96, -1.13, 0.79, 1.09, 0.57],
 ]
-export function density(x: number, z: number) {
+export function density(x: number, z: number, terms?: number[]) {
   let sum = 0
   for (const [w, mx, mz, sx, sz, r] of components) {
     const a = (x - mx) / sx,
       b = (z - mz) / sz,
       d = 1 - r * r
-    sum +=
+    const contribution =
       (w * Math.exp(-(a * a - 2 * r * a * b + b * b) / (2 * d))) / (2 * Math.PI * sx * sz * Math.sqrt(d))
+    terms?.push(contribution)
+    sum += contribution
   }
   return sum
 }

@@ -400,17 +400,30 @@ h1 .period {
 .downloads {
   display: grid;
 }
+.resume-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
 .downloads a {
-  font-size: 0.94rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
+  gap: 11px;
   padding-block: 16px;
-  gap: 16px;
+  font-size: 0.94rem;
+  line-height: 1.35;
+}
+.downloads a:first-child {
+  flex: 1;
+}
+.downloads a[download] {
+  justify-content: center;
+  width: 44px;
 }
 .downloads svg {
   color: var(--mint);
+  flex-shrink: 0;
 }
 .resume-menu .downloads {
   position: absolute;
@@ -423,7 +436,7 @@ h1 .period {
   border-radius: 10px;
   box-shadow: 0 18px 50px #0007;
 }
-.resume-menu .downloads a:last-child {
+.resume-menu .resume-row:last-child {
   border: 0;
 }
 .socials {
@@ -1207,40 +1220,6 @@ dialog::backdrop {
   flex-direction: column;
   align-items: stretch;
 }
-.timeline {
-  height: 24px;
-  display: flex;
-  gap: 5px;
-  touch-action: pan-y;
-  cursor: ew-resize;
-  align-items: center;
-  margin: 0 3px;
-}
-.timeline > span {
-  flex: 1;
-  display: block;
-  height: 2px;
-  background: #354441;
-  pointer-events: none;
-}
-.timeline .selected {
-  background: var(--mint);
-}
-.timeline .selected:has(.elapsed) {
-  background: #486259;
-}
-.timeline .elapsed {
-  display: block;
-  transform: scaleX(0);
-  transform-origin: left;
-  width: 100%;
-  height: 100%;
-  background: var(--mint);
-}
-.timeline:hover > span,
-.timeline:focus-visible > span {
-  height: 4px;
-}
 .toggle-cycle {
   position: absolute;
   left: 0;
@@ -1385,7 +1364,7 @@ dialog::backdrop {
   .figure .toggle-cycle,
   .figure figcaption .expand {
     position: static;
-    margin-bottom: 24px;
+    margin-bottom: 45px;
   }
   .sequence {
     min-width: 316px;

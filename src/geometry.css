@@ -1,0 +1,374 @@
+/* The underline distinguishes the selected figure even without color. */
+.figure-choices,
+.miniatures,
+.pin-math,
+.miniatures button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.figure-choices {
+  margin-top: 5px;
+  gap: 12px;
+}
+.miniatures {
+  flex: 1;
+}
+.miniatures button {
+  position: relative;
+  flex: 1;
+  min-height: 40px;
+  color: #91a6a0;
+  max-width: 54px;
+}
+.miniatures svg {
+  stroke-width: 1.45;
+  width: 30px;
+  height: 22px;
+}
+.miniatures button[aria-pressed='true'],
+.miniatures button:hover,
+.pin-math:hover,
+.pin-math[aria-pressed='true'] {
+  color: var(--mint);
+}
+.miniatures button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 22px;
+  height: 2px;
+  background: var(--mint);
+}
+.miniatures button[aria-pressed='false']:is(:hover, :focus-visible)::before {
+  content: attr(data-title);
+  position: absolute;
+  bottom: calc(100% + 42px);
+  white-space: nowrap;
+  background: #16201f;
+  color: var(--ink);
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  border: 1px solid #394e48;
+  z-index: 2;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.miniatures button:first-child::before {
+  left: 0;
+}
+.miniatures button:last-child::before {
+  right: 0;
+}
+.pin-math {
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #b4c0bd;
+  min-height: 40px;
+}
+.pin-math::before {
+  content: '';
+  height: 18px;
+  border-left: 1px solid #384442;
+  margin-right: 8px;
+}
+.pin-math svg {
+  color: var(--mint);
+  stroke-width: 1.6;
+}
+.pin-math[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.figure .toggle-cycle:hover,
+.figure .expand:hover {
+  color: var(--mint);
+}
+@media (min-width: 741px) {
+  .figure > .plot {
+    margin-top: -12%;
+  }
+  .figure figcaption {
+    bottom: clamp(20px, 4%, 42px);
+  }
+}
+@media (min-width: 1150px) and (max-height: 810px) {
+  .figure figcaption {
+    bottom: 10px;
+  }
+}
+@media (max-width: 1000px) {
+  .figure-choices {
+    gap: 6px;
+  }
+  .miniatures svg {
+    width: 27px;
+  }
+  .pin-math {
+    font-size: 0.78rem;
+  }
+  .pin-math::before {
+    margin-right: 4px;
+  }
+}
+@media (max-width: 740px) {
+  .figure {
+    height: calc(67vw + 100px);
+    max-height: 555px;
+  }
+  .figure figcaption {
+    bottom: 1%;
+  }
+}
+@media (max-width: 355px), (min-width: 741px) and (max-width: 810px) {
+  .miniatures button {
+    min-width: 32px;
+  }
+  .miniatures svg {
+    width: 24px;
+  }
+  .pin-math::before {
+    margin-right: 1px;
+  }
+}
+@media (hover: none) {
+  .miniatures button[aria-pressed='false']:hover:not(:focus-visible)::before {
+    display: none;
+  }
+}
+.math-float {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  width: max-content;
+  max-width: 92%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+.plot[data-dock='top'] .math-float {
+  top: 3%;
+  bottom: auto;
+}
+.math-peek {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 18px;
+  border: 1px solid #364c47;
+  border-radius: 7px;
+  background: rgba(10, 17, 18, 0.97);
+  box-shadow: 0 8px 28px #0004;
+  animation: open 0.16s ease-out;
+}
+.equation {
+  font:
+    1.35rem/1.35 Georgia,
+    'Times New Roman',
+    serif;
+  color: var(--mint);
+  white-space: pre-line;
+  letter-spacing: 0.01em;
+}
+.math-caption {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #d0dbd8;
+}
+.sample-value {
+  font: 0.805rem/1.5 var(--mono);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1000px) {
+  .math-peek {
+    padding: 9px 11px;
+    gap: 2px;
+  }
+  .math-float .equation {
+    font-size: 1.07rem;
+  }
+  .math-float .sample-value {
+    font-size: 0.71rem;
+  }
+  .math-caption {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 500px) {
+  .math-peek {
+    padding: 7px 10px;
+  }
+  .math-caption {
+    display: none;
+  }
+  .math-float .equation {
+    font-size: 1rem;
+  }
+  .math-float .sample-value {
+    font-size: clamp(0.61rem, 2.75vw, 0.745rem);
+  }
+}
+dialog:has(.inspector) {
+  width: min(1190px, 95vw);
+  max-height: 94dvh;
+}
+.inspector,
+.inspector:has(.projections) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(335px, 1fr);
+  gap: 3%;
+  padding: 26px 3% 32px;
+  justify-items: stretch;
+  align-items: center;
+}
+.inspector-plot {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.inspector .plot,
+.inspector:has(.projections) .plot {
+  max-width: min(100%, 78dvh);
+  margin: 0 auto;
+}
+.inspector .projections {
+  margin-top: 8px;
+  gap: 5px;
+}
+.inspector .projections .filters {
+  column-gap: 14px;
+}
+.inspector .projections .filters button {
+  font-size: 0.86rem;
+}
+.inspector .slice-control {
+  gap: 8px;
+}
+.inspector .slice-control span {
+  min-width: 120px;
+  font-size: 0.765rem;
+}
+.inspector .slice-control input {
+  width: 110px;
+}
+.inspector .sequence {
+  margin: 8px auto 0;
+}
+.inspector .figure-guide {
+  font-size: 0.93rem;
+  color: var(--muted);
+  margin: 12px 0 2px;
+}
+.math-panel {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid #34413f;
+  text-align: left;
+  padding: 12px 0 12px clamp(20px, 3vw, 38px);
+}
+.math-panel h2 {
+  font:
+    540 clamp(1.65rem, 2.3vw, 2rem)/1.12 Bricolage,
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+}
+.math-panel .equation {
+  font-size: clamp(1.18rem, 1.82vw, 1.5rem);
+}
+.math-panel .sample-value {
+  margin-top: 7px;
+  font-size: 0.79rem;
+}
+.inspector .math-panel p {
+  margin: 16px 0 0;
+  font-size: 0.97rem;
+  line-height: 1.54;
+  color: #cbd5d2;
+}
+.math-panel .calculation {
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: 1.22rem;
+}
+.math-sources {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 14px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 0.84rem;
+}
+.math-sources span {
+  color: var(--muted);
+}
+.math-sources a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mint);
+  gap: 3px;
+}
+.math-sources a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  .inspector .projections {
+    flex-direction: column;
+  }
+  .inspector .slice-control input {
+    width: 160px;
+  }
+}
+@media (max-width: 900px) {
+  .inspector,
+  .inspector:has(.projections) {
+    display: block;
+    padding: 12px 4% 24px;
+  }
+  .inspector .plot,
+  .inspector:has(.projections) .plot {
+    max-width: min(620px, 67dvh);
+  }
+  .math-panel {
+    max-width: 600px;
+    margin: 22px auto 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 22px 0 0;
+  }
+  .math-panel h2 {
+    margin-bottom: 13px;
+  }
+  .inspector .projections {
+    margin: 4px 0;
+  }
+}
+@media (max-width: 500px) {
+  .inspector .projections .filters button {
+    font-size: 0.78rem;
+  }
+  .inspector .projections .filters {
+    gap: 12px;
+  }
+  .inspector .figure-guide {
+    font-size: 0.87rem;
+  }
+  .math-panel .sample-value {
+    font-size: 0.72rem;
+  }
+  .math-panel .equation {
+    font-size: 1.14rem;
+  }
+  .inspector .math-panel p {
+    font-size: 0.94rem;
+  }
+}

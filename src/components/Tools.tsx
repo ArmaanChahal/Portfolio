@@ -1,6 +1,6 @@
 import { ProjectMark } from '../art/Preview'
 import { WalkStudy } from '../art/Routes'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Search, Command, Check, CornerDownLeft } from 'lucide-react'
 import {
   profile,
@@ -13,7 +13,7 @@ import {
   type ProjectId,
   type Lens,
 } from '../data'
-import { Brand, Downloads, Email, Socials, copyEmail } from './UI'
+import { Brand, Downloads, ResumeContext, Email, Socials, copyEmail } from './UI'
 
 type Open = (id: ProjectId) => void
 export function Recruiter({ open }: { open: Open }) {
@@ -85,6 +85,7 @@ type CommandProps = {
   notify: (msg: string) => void
 }
 export function Palette({ open, job, close, jump, choose, show, notify }: CommandProps) {
+  const showResume = useContext(ResumeContext)
   const [term, set] = useState(''),
     [selected, focus] = useState(0)
   const input = useRef<HTMLInputElement>(null),
@@ -118,16 +119,13 @@ export function Palette({ open, job, close, jump, choose, show, notify }: Comman
         jump('projects')
       },
     })),
-    ...resumes.map((r) => ({
+    ...resumes.map((r, i) => ({
       title: r.label,
-      kind: 'Download PDF',
-      tags: 'resume résumé cv',
+      kind: 'Preview resume',
+      tags: 'resume resumes cv download pdf',
       run: () => {
-        const a = document.createElement('a')
-        a.href = './' + r.file
-        a.download = r.file
-        a.click()
         close()
+        showResume(i)
       },
     })),
     {

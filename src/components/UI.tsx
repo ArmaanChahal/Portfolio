@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Copy, Download, Github, Linkedin, Mail, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, Copy, Download, Eye, Github, Linkedin, Mail, X } from 'lucide-react'
 import { profile, resumes } from '../data'
 
 export function Mark() {
@@ -86,14 +86,40 @@ export function Email() {
     </div>
   )
 }
+export const ResumeContext = createContext<(index: number) => void>(() => {})
+export const pageFor = (file: string) => './' + file.replace('.pdf', '.svg')
+
 export function Downloads({ close }: { close?: () => void }) {
+  const show = useContext(ResumeContext)
   return (
     <div className="downloads">
-      {resumes.map((r) => (
-        <a onClick={close} key={r.file} href={'./' + r.file} download>
-          <span>{r.label}</span>
-          <Download size={17} />
-        </a>
+      {resumes.map((r, i) => (
+        <div key={r.file} className="resume-row">
+          <a
+            href={pageFor(r.file)}
+            aria-haspopup="dialog"
+            aria-label={'Preview ' + r.label + ' resume'}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              close?.()
+              show(i)
+            }}
+          >
+            <Eye size={17} aria-hidden="true" />
+            <span>{r.label}</span>
+          </a>
+          {!close && (
+            <a
+              download
+              href={'./' + r.file}
+              title="Download PDF"
+              aria-label={'Download ' + r.label + ' PDF'}
+            >
+              <Download size={17} />
+            </a>
+          )}
+        </div>
       ))}
     </div>
   )
@@ -125,10 +151,17 @@ export function ResumeMenu() {
       }}
     >
       <button ref={button} className="btn" aria-expanded={open} onClick={() => set(!open)}>
-        Résumés
+        Resumes
         <ChevronDown size={15} />
       </button>
-      {open && <Downloads close={() => set(false)} />}
+      {open && (
+        <Downloads
+          close={() => {
+            set(false)
+            button.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -137,21 +170,29 @@ export function Overlay({
   children,
   close,
   compact = false,
+  action,
 }: {
   name: string
   children: ReactNode
   close: () => void
   compact?: boolean
+  action?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dlg = ref.current!
+    const trigger = document.activeElement
     dlg.showModal()
-    dlg.querySelector<HTMLInputElement>('.search input')?.focus()
+    const initial =
+      dlg.querySelector<HTMLElement>('.search input') ??
+      dlg.querySelector<HTMLElement>('.modal-top button')
+    initial?.focus({ preventScroll: true })
+    const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       dlg.close()
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [])
   return (
@@ -170,6 +211,7 @@ export function Overlay({
       <div className="modal-body">
         <header className="modal-top">
           <span className="label">{name}</span>
+          {action}
           <button className="round" aria-label="Close" onClick={close}>
             <X size={18} />
           </button>

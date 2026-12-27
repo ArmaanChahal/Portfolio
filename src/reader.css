@@ -1,0 +1,249 @@
+dialog:has(.save-resume) {
+  width: min(868px, 95vw);
+  max-height: 94dvh;
+  overflow: hidden;
+}
+.save-resume {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  margin-right: 20px;
+  color: var(--mint);
+  font-weight: 550;
+  font-size: 0.94rem;
+  min-height: 40px;
+}
+.save-resume:hover {
+  color: var(--ink);
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: calc(92dvh - 64px);
+  max-height: 1120px;
+}
+.reader-tools,
+.reader-views,
+.reader-options,
+.reader-zoom,
+.reader-zoom button {
+  display: flex;
+  align-items: center;
+}
+.reader-tools {
+  padding: 7px 4%;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.reader-options {
+  gap: 18px;
+}
+.reader-options button,
+.reader-zoom button {
+  min-height: 40px;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.reader-options button {
+  border-bottom: 2px solid transparent;
+}
+.reader-options button[aria-pressed='true'] {
+  color: var(--mint);
+  border-color: currentColor;
+}
+.reader-options button:hover,
+.reader-zoom button:hover {
+  color: var(--ink);
+}
+.reader-views {
+  gap: 18px;
+}
+.reader-zoom {
+  padding-left: 12px;
+  position: relative;
+}
+.reader-zoom::before {
+  content: '';
+  height: 18px;
+  border-left: 1px solid var(--line);
+  position: absolute;
+  left: 0;
+}
+.reader-zoom button {
+  justify-content: center;
+  width: 36px;
+  color: var(--ink);
+}
+.reader-zoom button:nth-child(2) {
+  font: 0.82rem var(--mono);
+  width: 50px;
+}
+.reader-zoom button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.reader-page {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #070b0c;
+  scrollbar-width: thin;
+  scrollbar-color: #637c74 #0e1313;
+}
+.reader-page:focus-visible {
+  outline-offset: -3px;
+}
+.reader-sheet {
+  position: relative;
+  margin-inline: auto;
+  background: white;
+}
+.reader-sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.reader-sheet a {
+  position: absolute;
+  outline-offset: 2px;
+}
+.reader-sheet a:is(:hover, :focus-visible) {
+  outline: 1px solid #0c624e;
+  background: #1f8b831c;
+}
+.typeset {
+  margin: auto;
+  max-width: 43rem;
+  padding: 1.4rem 1.3rem 3rem;
+  font:
+    1rem/1.55 Plex,
+    sans-serif;
+  color: #d1dbd8;
+  overflow-wrap: anywhere;
+}
+.typeset h2 {
+  font:
+    600 2.2rem/1.1 Bricolage,
+    sans-serif;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+.reader-address {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+.reader-address a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #5e7873;
+}
+.reader-address a:hover {
+  color: var(--mint);
+}
+.typeset h3 {
+  font:
+    540 1.35rem/1.3 Bricolage,
+    sans-serif;
+  margin: 1.8rem 0 0.9rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--mint);
+  padding-bottom: 6px;
+}
+.typeset h4 {
+  font-size: 1.07rem;
+  margin: 1.2rem 0 0.5rem;
+  line-height: 1.4;
+  font-weight: 590;
+  color: var(--ink);
+}
+.typeset small {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold);
+  font: 400 0.85rem/1.5 var(--mono);
+}
+.typeset p {
+  margin: 0.55rem 0;
+  color: inherit;
+  line-height: inherit;
+  font-size: inherit;
+}
+.typeset strong {
+  font-weight: 560;
+  color: var(--ink);
+}
+.reader-bullet {
+  position: relative;
+  padding-left: 18px;
+}
+.reader-bullet::before {
+  content: '•';
+  position: absolute;
+  left: 1px;
+  color: var(--mint);
+}
+@media (max-width: 640px) {
+  dialog:has(.save-resume) {
+    width: 100vw;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  dialog:has(.save-resume) .modal-top {
+    height: 54px;
+  }
+  dialog:has(.save-resume) .label {
+    font-size: 0.8rem;
+    letter-spacing: 0;
+  }
+  .save-resume {
+    gap: 5px;
+    margin-right: 8px;
+    font-size: 0.86rem;
+  }
+  .reader {
+    height: calc(100dvh - 54px);
+    max-height: none;
+  }
+  .reader-tools {
+    gap: 0;
+    padding-block: 0;
+  }
+  .reader-options {
+    gap: 14px;
+  }
+  .reader-options button {
+    font-size: 0.9rem;
+  }
+  .reader-views {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    gap: 5px;
+  }
+  .reader-page {
+    padding: 6px;
+  }
+  .typeset {
+    padding: 1.2rem 0.85rem 3rem;
+  }
+}
+@media (max-height: 450px) {
+  dialog:has(.save-resume) {
+    overflow: auto;
+  }
+  dialog:has(.save-resume) .modal-top {
+    position: static;
+  }
+  .reader {
+    min-height: 300px;
+  }
+}

@@ -1,12 +1,22 @@
 import { backdrop } from './backdrop'
-import { useEffect, useRef, useState, type MutableRefObject, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type RefObject,
+  type PointerEvent,
+} from 'react'
 import { ChevronLeft, ChevronRight, Expand, RotateCcw, Pause, Play, ArrowUpRight } from 'lucide-react'
-import { defaultCamera, shapes, pointOn, type Point } from './geometry'
+import { density, defaultCamera, shapes, pointOn, type Point } from './geometry'
 import { Overlay } from '../components/UI'
 
+import { MathPanel, MathPeek, Miniature } from './MathPanel'
+import notes from './mathNotes.json'
 import { type ProjectId } from '../data'
 
-const duration = 6400
+const slideDuration = 18_000
+const motionPeriod = 8_000
 const steps = shapes.length
 const wrap = (i: number) => ((i % steps) + steps) % steps
 const studies: [ProjectId, string][] = [
@@ -39,8 +49,23 @@ type SurfaceProps = {
   move: (by: number) => void
   tick?: MutableRefObject<((phase?: number) => void) | null>
   onDrag?: (dragging: boolean) => void
+  onInspect?: (active: boolean) => void
+  readout: RefObject<HTMLSpanElement | null>
+  onTap?: () => void
+  showMath?: boolean
 }
-function Surface({ index, reduced, expanded = false, move, tick, onDrag }: SurfaceProps) {
+function Surface({
+  index,
+  reduced,
+  expanded = false,
+  move,
+  tick,
+  onDrag,
+  onInspect,
+  onTap,
+  readout,
+  showMath,
+}: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const baked = useRef<ImageBitmap | undefined>(undefined)
   useEffect(
@@ -128,6 +153,7 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
             return
           }
           morph = null
+          let value = ''
           if (index === 0) {
             if (!layer && initial() && baked.current?.width === el.width) cache = baked.current
             if (!cache) {
@@ -143,10 +169,15 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
             ctx.drawImage(cache, 0, 0, 760, 510)
             if (cross && view === 1) cross.contourProbe(ctx, slice.current)
             else if (cross && view === 2) cross.profileProbe(ctx, slice.current)
-            else if (cursor.current) inspectDensity(ctx, camera.current, cursor.current)
+            else if (cursor.current) value = inspectDensity(ctx, camera.current, cursor.current)
             else if (cross) sweep(ctx, camera.current, 0, slice.current)
             else if (cycle !== undefined && !reduced) sweep(ctx, camera.current, cycle)
-          } else paint(ctx, index, camera.current, cursor.current, cycle)
+            if (!value && cross)
+              value = 'f(' + slice.current.toFixed(2) + ', 0) = ' + density(slice.current, 0).toFixed(5)
+          } else value = paint(ctx, index, camera.current, cursor.current, cycle)
+          const sample = value || notes.figures[index].fallback
+          if (readout.current && readout.current.textContent !== sample)
+            readout.current.textContent = sample
         }
         redraw.current = (invalidate = false) => {
           if (invalidate) cache = undefined
@@ -179,7 +210,7 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
       redraw.current = () => {}
       if (tick) tick.current = null
     }
-  }, [index, reduced, tick, view, densityView, layer])
+  }, [index, reduced, tick, view, densityView, layer, readout])
   function rotate(dx: number, dy: number) {
     const cam = camera.current
     cam.yaw += dx * 0.009
@@ -204,6 +235,13 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
       }
       return
     }
+    if (!expanded) {
+      // Keep the equation at the opposite edge, with a dead band near the middle.
+      const fraction = (e.clientY - box.y) / box.height
+      const plot = e.currentTarget.parentElement!
+      if (fraction > 0.57) plot.dataset.dock = 'top'
+      else if (fraction < 0.43) plot.dataset.dock = 'bottom'
+    }
     cursor.current = [((e.clientX - box.x) / box.width) * 760, ((e.clientY - box.y) / box.height) * 510]
     redraw.current()
   }
@@ -217,6 +255,14 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
         {!ready && <Still />}
         <canvas
           ref={canvas}
+          aria-describedby={expanded ? 'figure-detail' : showMath ? 'figure-formula' : undefined}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') onInspect?.(true)
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(':focus-visible')) onInspect?.(true)
+          }}
+          onBlur={() => onInspect?.(false)}
           className={ready ? 'painted' : ''}
           role="img"
           tabIndex={0}
@@ -263,7 +309,10 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
               const dx = e.clientX - from.x,
                 dy = e.clientY - from.y
               if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx < 0 ? 1 : -1)
-              else sample(e)
+              else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+                sample(e)
+                onTap?.()
+              }
             }
             end()
           }}
@@ -271,6 +320,7 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
           onPointerCancel={end}
           onPointerLeave={(e) => {
             if (e.pointerType !== 'touch') {
+              onInspect?.(false)
               cursor.current = undefined
               redraw.current()
             }
@@ -291,6 +341,11 @@ function Surface({ index, reduced, expanded = false, move, tick, onDrag }: Surfa
             }
           }}
         />
+        {!expanded && (
+          <div className="math-float" hidden={!showMath}>
+            <MathPeek index={index} value={readout} />
+          </div>
+        )}
         {expanded && (
           <button className="round reset" aria-label="Reset orientation" onClick={reset}>
             <RotateCcw size={18} />
@@ -339,34 +394,54 @@ type Props = {
 }
 export function Figure({ reduced, blocked, open, highlight }: Props) {
   const el = useRef<HTMLElement>(null)
-  const [index, setIndex] = useState(0),
-    [expanded, setExpanded] = useState(false)
-  const [paused, pause] = useState(false),
-    [dragging, drag] = useState(false)
-  const [inView, visible] = useState(false),
-    [hidden, hide] = useState(false)
-  const [exploring, explore] = useState(false)
+  const [selected, select] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  const [autoplay, play] = useState(false)
+  const [chosen, lock] = useState(false)
+  const [dragging, drag] = useState(false)
+  const [inView, visible] = useState(false)
+  const [hidden, hide] = useState(false)
+  const [inspecting, inspect] = useState(false)
+  const [pinned, pin] = useState(false)
   const tick = useRef<((phase?: number) => void) | null>(null)
-  const fill = useRef<HTMLSpanElement>(null)
-  const elapsed = useRef(0)
-  const automatic = !paused && !reduced
-  const playing =
-    automatic &&
-    highlight === null &&
-    inView &&
-    !expanded &&
-    !blocked &&
-    !hidden &&
-    !dragging &&
-    !exploring
-  const move = (n: number) => setIndex((i) => wrap(i + n))
-  useEffect(() => {
-    if (highlight !== null && automatic) setIndex(highlight)
-  }, [highlight, automatic])
+  const sample = useRef<HTMLSpanElement>(null)
+  const detailSample = useRef<HTMLSpanElement>(null)
+  const index = chosen || expanded || pinned || reduced ? selected : (highlight ?? selected)
+  const showMath = (inspecting || pinned) && !expanded && !blocked
+  const running = !reduced && inView && !blocked && !expanded && !hidden && !dragging
+  const canAdvance = running && autoplay && !showMath && highlight === null
+
+  function choose(i: number) {
+    select(wrap(i))
+    lock(true)
+    play(false)
+  }
+  function move(by: number) {
+    choose(index + by)
+  }
   function dismiss() {
-    explore(false)
+    inspect(false)
     setExpanded(false)
   }
+  function toggleMath() {
+    inspect(false)
+    pin(!pinned)
+    play(false)
+  }
+  useEffect(() => {
+    if (!showMath) return
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        pin(false)
+        inspect(false)
+      }
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [showMath])
+  useEffect(() => {
+    if (reduced) play(false)
+  }, [reduced])
   useEffect(() => {
     const io = new IntersectionObserver(([entry]) => visible(entry.intersectionRatio >= 0.32), {
       threshold: [0, 0.32],
@@ -380,59 +455,27 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
       document.removeEventListener('visibilitychange', check)
     }
   }, [])
+  // The artwork can move indefinitely without changing the selected figure.
   useEffect(() => {
-    elapsed.current = 0
-    if (fill.current) fill.current.style.transform = 'scaleX(0)'
-  }, [index])
-  // Elapsed time advances only while the figure is visible and unobscured.
-  useEffect(() => {
-    if (!playing) return
-    let frame = 0,
-      last = performance.now()
-    const step = (now: number) => {
-      elapsed.current += Math.max(0, Math.min(now - last, 120))
-      last = now
-      const progress = Math.min(1, elapsed.current / duration)
-      if (fill.current) fill.current.style.transform = 'scaleX(' + progress + ')'
-      tick.current?.(progress)
-      if (progress >= 1) {
-        setIndex((i) => wrap(i + 1))
-        return
-      }
-      frame = requestAnimationFrame(step)
+    if (!running || inspecting) {
+      tick.current?.()
+      return
     }
-    frame = requestAnimationFrame(step)
+    let frame = 0
+    const start = performance.now()
+    function animate(now: number) {
+      tick.current?.(((now - start) % motionPeriod) / motionPeriod)
+      frame = requestAnimationFrame(animate)
+    }
+    frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
-  }, [playing, index])
+  }, [running, index, inspecting])
   useEffect(() => {
-    if (!automatic || expanded || blocked || dragging || exploring) return
-    const element = el.current!
-    const waypoint = () =>
-      Math.max(
-        0,
-        Math.min(
-          steps - 1,
-          Math.floor(((90 - element.getBoundingClientRect().top) / element.clientHeight + 0.08) * steps),
-        ),
-      )
-    let last = waypoint()
-    const scroll = () => {
-      const next = waypoint()
-      if (last === next) return
-      const delta = next - last
-      last = next
-      if (element.getBoundingClientRect().bottom > 100) setIndex((i) => wrap(i + delta))
-    }
-    window.addEventListener('scroll', scroll, { passive: true })
-    return () => window.removeEventListener('scroll', scroll)
-  }, [automatic, expanded, blocked, dragging, exploring])
-  function choose(i: number) {
-    setIndex(wrap(i))
-  }
-  function hover(e: PointerEvent<HTMLDivElement>) {
-    const r = e.currentTarget.getBoundingClientRect()
-    choose(Math.max(0, Math.min(steps - 1, Math.floor(((e.clientX - r.x) / r.width) * steps))))
-  }
+    if (!canAdvance) return
+    const id = setTimeout(() => select((i) => wrap(i + 1)), slideDuration)
+    return () => clearTimeout(id)
+  }, [canAdvance, selected])
+
   function controls(large: boolean) {
     return (
       <div className="sequence">
@@ -440,7 +483,7 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
           <button className="round" aria-label="Previous visualization" onClick={() => move(-1)}>
             <ChevronLeft size={17} />
           </button>
-          <span aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+          <span aria-live={canAdvance ? 'off' : 'polite'} aria-atomic="true">
             <span className="plot-number">
               0{index + 1} <i>/</i> 0{steps}
             </span>
@@ -450,58 +493,69 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
             <ChevronRight size={17} />
           </button>
         </div>
-        <div
-          className="timeline"
-          role="slider"
-          aria-label="Choose visualization"
-          aria-valuemin={1}
-          aria-valuemax={steps}
-          aria-valuenow={index + 1}
-          aria-valuetext={shapes[index].title}
-          tabIndex={0}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            explore(true)
-            hover(e)
-          }}
-          onPointerMove={(e) => {
-            if (e.pointerType === 'mouse' || e.buttons) {
-              explore(true)
-              hover(e)
-            }
-          }}
-          onPointerUp={() => explore(false)}
-          onPointerCancel={() => explore(false)}
-          onPointerLeave={() => explore(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') choose(Math.max(0, index - 1))
-            else if (e.key === 'ArrowRight' || e.key === 'ArrowUp')
-              choose(Math.min(steps - 1, index + 1))
-            else if (e.key === 'Home') choose(0)
-            else if (e.key === 'End') choose(steps - 1)
-            else return
-            e.preventDefault()
-          }}
-        >
-          {shapes.map(({ title }, i) => (
-            <span key={title} title={title} className={i === index ? 'selected' : ''}>
-              {i === index && !large && automatic && <span ref={fill} className="elapsed" />}
-            </span>
-          ))}
+        <div className="figure-choices">
+          <div
+            role="group"
+            className="miniatures"
+            aria-label="Choose visualization"
+            onKeyDown={(e) => {
+              const next =
+                e.key === 'ArrowRight'
+                  ? wrap(index + 1)
+                  : e.key === 'ArrowLeft'
+                    ? wrap(index - 1)
+                    : e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? steps - 1
+                        : null
+              if (next === null) return
+              e.preventDefault()
+              choose(next)
+              e.currentTarget.querySelectorAll('button')[next].focus({ preventScroll: true })
+            }}
+          >
+            {shapes.map(({ title }, i) => (
+              <button
+                key={title}
+                aria-label={title}
+                aria-pressed={i === index}
+                data-title={title}
+                onClick={() => choose(i)}
+              >
+                <Miniature index={i} />
+              </button>
+            ))}
+          </div>
+          {!large && (
+            <button
+              className="pin-math"
+              aria-controls="figure-formula"
+              aria-label="Keep math visible"
+              aria-pressed={pinned}
+              title={pinned ? 'Unpin math' : 'Keep math visible'}
+              onClick={toggleMath}
+            >
+              <svg
+                viewBox="0 0 24 22"
+                width="21"
+                height="20"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+              >
+                <path d="M14 3C10 1.5 9 4 8.5 7L7 15C6.4 18 5 20 2 19M5 9h7M14 9l6 8m1-8-8 8" />
+              </svg>{' '}
+              Math
+            </button>
+          )}
         </div>
       </div>
     )
   }
   return (
-    <figure
-      ref={el}
-      className="figure"
-      aria-label="Interactive mathematical figures"
-      onFocusCapture={(e) => {
-        if (!expanded && e.target.matches(':focus-visible') && e.target.closest('.sequence,canvas'))
-          pause(true)
-      }}
-    >
+    <figure ref={el} className="figure" aria-label="Interactive mathematical figures">
       <div className="fig-grid" />
       <div className="fiducials" aria-hidden="true">
         <i />
@@ -509,24 +563,45 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
         <i />
         <i />
       </div>
-      <Surface index={index} reduced={reduced} move={move} tick={tick} onDrag={drag} />
+      <Surface
+        index={index}
+        reduced={reduced}
+        move={move}
+        tick={tick}
+        onDrag={drag}
+        onInspect={inspect}
+        onTap={toggleMath}
+        showMath={showMath}
+        readout={sample}
+      />
       <figcaption>
         {!reduced && (
           <button
             className="round toggle-cycle"
-            aria-label={paused ? 'Play visualizations' : 'Pause visualizations'}
-            title={paused ? 'Play' : 'Pause'}
-            onClick={() => pause(!paused)}
+            aria-label={autoplay ? 'Pause visualizations' : 'Play visualizations'}
+            title={autoplay ? 'Pause slideshow' : 'Play slideshow'}
+            onClick={() => {
+              if (!autoplay) {
+                pin(false)
+                inspect(false)
+                lock(false)
+              }
+              play(!autoplay)
+            }}
           >
-            {paused ? <Play size={16} /> : <Pause size={16} />}
+            {autoplay ? <Pause size={16} /> : <Play size={16} />}
           </button>
         )}
         {controls(false)}
         <button
           className="round expand"
           aria-label="Expand visualization"
-          title="Expand and inspect"
-          onClick={() => setExpanded(true)}
+          title="Explore the math and sources"
+          onClick={() => {
+            select(index)
+            inspect(false)
+            setExpanded(true)
+          }}
         >
           <Expand size={17} />
         </button>
@@ -534,21 +609,24 @@ export function Figure({ reduced, blocked, open, highlight }: Props) {
       {expanded && (
         <Overlay name="Interactive geometry" close={dismiss}>
           <div className="inspector">
-            <Surface index={index} reduced={reduced} expanded move={move} />
-            {controls(true)}
-            <p>{shapes[index].description}</p>
-            {studies[index] && (
-              <button
-                className="text-button"
-                onClick={() => {
-                  dismiss()
-                  open(studies[index][0])
-                }}
-              >
-                {studies[index][1]}
-                <ArrowUpRight size={16} />
-              </button>
-            )}
+            <div className="inspector-plot">
+              <Surface index={index} reduced={reduced} expanded move={move} readout={detailSample} />
+              {controls(true)}
+              <p className="figure-guide">{notes.figures[index].guide}</p>
+              {studies[index] && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    dismiss()
+                    open(studies[index][0])
+                  }}
+                >
+                  {studies[index][1]}
+                  <ArrowUpRight size={16} />
+                </button>
+              )}
+            </div>
+            <MathPanel index={index} value={detailSample} />
           </div>
         </Overlay>
       )}

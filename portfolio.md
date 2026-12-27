@@ -136,7 +136,7 @@ Statistics & mathematics · Time series, Optimization, NumPy, SciPy, Statistical
 
 Data engineering · Polars, DuckDB, PostgreSQL, Parquet, pandas, PyKX, Directus
 
-## Résumés
+## Resumes
 
 [Software Engineering / ML](https://armaanchahal.github.io/Portfolio/Armaan-Chahal-Engineering.pdf)
 
