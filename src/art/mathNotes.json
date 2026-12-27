@@ -1,0 +1,99 @@
+{
+  "reviewed": "2026-12-27",
+  "credit": "Original explanations and calculations for these drawings. The reference articles are by Wikipedia contributors.",
+  "figures": [
+    {
+      "title": "Probability surface",
+      "subject": "Gaussian mixture",
+      "formula": "f(x, y) = 0.48φ₁ + 0.31φ₂ + 0.21φ₃",
+      "summary": "At each point, three weighted bell curves add up to the height.",
+      "calculation": "φ(v) = exp(−d²/2) / (2π√|Σ|)\nd² = (v − μ)ᵀ Σ⁻¹ (v − μ)",
+      "explanation": "Each φ is a bell curve evaluated at v = (x, y). The three weights add to one, so the total volume under the density is one, even where the peaks overlap.",
+      "detail": "Each peak has a centre μ and covariance matrix Σ. The distance d accounts for how far the curve spreads in each direction. Each contour joins points of equal density. The drawing scales the height by 10.35.",
+      "guide": "Point to sample a height. The slider holds x fixed across all three views.",
+      "fallback": "Contour interval  0.005",
+      "sources": [
+        {
+          "title": "Mixture model",
+          "url": "https://en.wikipedia.org/wiki/Mixture_model"
+        },
+        {
+          "title": "Multivariate normal distribution",
+          "url": "https://en.wikipedia.org/wiki/Multivariate_normal_distribution"
+        }
+      ]
+    },
+    {
+      "title": "Neural network",
+      "subject": "A weighted sum",
+      "formula": "aⱼ = g(bⱼ + ∑ᵢ wⱼᵢ aᵢ)",
+      "summary": "Each hidden neuron applies its activation g to a weighted sum plus a bias.",
+      "calculation": "4 × 7 + 7 × 6 + 6 × 2 = 82",
+      "explanation": "Input aᵢ travels along a line with weight wⱼᵢ. Neuron j adds its bias bⱼ and applies the activation function g. Each of the seven neurons in the first hidden layer receives four inputs, giving 28 weights.",
+      "detail": "The two hidden layers and the output layer add 15 biases. With one bias per neuron, that gives 97 trainable parameters. The drawing shows the connections before training.",
+      "guide": "Point at a neuron to trace the connections on either side.",
+      "fallback": "19 neurons  ·  82 weights  ·  15 biases",
+      "sources": [
+        {
+          "title": "Multilayer perceptron",
+          "url": "https://en.wikipedia.org/wiki/Multilayer_perceptron"
+        }
+      ]
+    },
+    {
+      "title": "Efficient frontier",
+      "subject": "Two-asset portfolios",
+      "formula": "σ² = a² + b² + 2ρab",
+      "summary": "a and b are the weighted volatilities. The correlation ρ is 0.15.",
+      "calculation": "E[R] = (1 − w) 4.5% + w 13%",
+      "explanation": "Let w be the fraction in the second synthetic asset. Set a = (1 − w) × 10% and b = w × 25%. The covariance term 2ρab measures how much the assets move together.",
+      "detail": "At roughly 9.62% in the second asset, volatility is lowest. From there the mint curve gives the highest expected return for each level of volatility. The faint curves vary the correlation.",
+      "guide": "Move along the curve to inspect a different allocation.",
+      "fallback": "ρ = 0.15  ·  long only",
+      "sources": [
+        {
+          "title": "Modern portfolio theory",
+          "url": "https://en.wikipedia.org/wiki/Modern_portfolio_theory"
+        }
+      ]
+    },
+    {
+      "title": "Distributed network",
+      "subject": "Consistent hashing",
+      "formula": "Nⱼ = 1 + ((p − 1 + j) mod 5)",
+      "summary": "Start at primary p. Offsets j = 0, 1, 2 give the three copies.",
+      "calculation": "p = 5   →   N5, N1, N2",
+      "explanation": "A key hashes to a point on the ring. The first server clockwise owns the key. In this five-server design, the next two servers also keep a copy.",
+      "detail": "Subtracting one shifts the labels to 0 through 4. The remainder wraps the count back to zero, and adding one restores the labels N1 through N5. After N5, the count continues at N1.",
+      "guide": "Point to a server to make it the primary for this write.",
+      "fallback": "N1 → N2 → N3",
+      "sources": [
+        {
+          "title": "Consistent hashing",
+          "url": "https://en.wikipedia.org/wiki/Consistent_hashing"
+        }
+      ]
+    },
+    {
+      "title": "Geometric initials",
+      "subject": "Drawing the C",
+      "formula": "(x − 518)² + (y − 254)² = 111²",
+      "summary": "The curved part of the C stays 111 units from its centre.",
+      "calculation": "x = 518 − 111 sin t\ny = 254 − 111 cos t",
+      "explanation": "As t runs from 0 to π, the arc travels from the top through the leftmost point to the bottom. The identity sin² t + cos² t = 1 keeps the radius constant.",
+      "detail": "The gold path is the original. Each of the 16 copies on either side shifts by a multiple of (1.78 cos θ, 2.4 sin θ). Moving the pointer changes θ, so the 33 outlines fan out together.",
+      "guide": "Move across the mark or drag to change the spacing.",
+      "fallback": "33 outlines  ·  radius 111",
+      "sources": [
+        {
+          "title": "Circle",
+          "url": "https://en.wikipedia.org/wiki/Circle"
+        },
+        {
+          "title": "Parametric equation",
+          "url": "https://en.wikipedia.org/wiki/Parametric_equation"
+        }
+      ]
+    }
+  ]
+}
