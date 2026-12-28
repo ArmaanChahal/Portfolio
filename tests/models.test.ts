@@ -1,3 +1,4 @@
+import { clampPhase, covered, framing, position } from '../src/art/occultation'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import mathNotes from '../src/art/mathNotes.json'
@@ -230,5 +231,37 @@ it('previews match both current public PDFs and do not embed external code', () 
     const svg = readFileSync('public/' + r.file.replace('.pdf', '.svg'), 'utf8')
     expect(svg).toContain('viewBox="0 0 612 792"')
     expect(svg).not.toMatch(/<script|<image|href="(?!#)/)
+  }
+})
+
+it('computes overlap from contact to totality and back for equal discs', () => {
+  expect(covered(-1)).toBe(0)
+  expect(covered(0)).toBe(1)
+  expect(covered(1)).toBe(0)
+  expect(covered(0.5)).toBeCloseTo(2 / 3 - Math.sqrt(3) / (2 * Math.PI), 12)
+  for (let i = 1; i <= 100; i++) {
+    const t = i / 100
+    expect(covered(-t)).toBe(covered(t))
+    expect(covered(t)).toBeLessThan(covered((i - 1) / 100))
+    expect(Math.hypot(...position(t))).toBeCloseTo(2 * t, 12)
+  }
+  expect(clampPhase(-1.25)).toBe(-1)
+  expect(covered(2)).toBe(0)
+})
+it('keeps the disc above the water on phones, desktops and wallpaper exports', () => {
+  for (const [width, height] of [
+    [320, 700],
+    [1440, 2560],
+    [1366, 768],
+    [3840, 2160],
+    [844, 390],
+  ]) {
+    const { x, y, radius, water, breadth } = framing(width, height)
+    expect(breadth).toBeGreaterThanOrEqual(width)
+    expect(x - radius).toBeGreaterThan(0)
+    expect(x + radius).toBeLessThan(width)
+    expect(y - radius).toBeGreaterThan(0)
+    expect(y + radius).toBeLessThan(water)
+    expect(water).toBeLessThan(height)
   }
 })

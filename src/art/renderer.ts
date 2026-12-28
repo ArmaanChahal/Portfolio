@@ -55,6 +55,45 @@ const N = 144,
   M = 90
 const at = (i: number, j: number, cam: Camera) =>
   pointOn((i / N) * 6.9 - 3.45, (j / M) * 5.65 - 2.825, cam)
+// Scan the projected strips for the upper and lower envelope. Filling just the
+// visible silhouette keeps sky in the open areas when the visitor turns the mesh.
+function occludeSky(c: Ctx, rows: Point[][]) {
+  const top = new Float32Array(761).fill(1000),
+    bottom = new Float32Array(761).fill(-1000)
+  function segment([x, y]: Point, [u, v]: Point) {
+    const d = u - x
+    if (Math.abs(d) < 0.001) return
+    for (let i = Math.max(0, Math.ceil(Math.min(x, u))); i <= Math.min(760, Math.max(x, u)); i++) {
+      const h = y + (v - y) * ((i - x) / d)
+      if (h < top[i]) top[i] = h
+      if (h > bottom[i]) bottom[i] = h
+    }
+  }
+  for (let j = 0; j < rows.length; j++)
+    for (let i = 0; i < rows[j].length; i++) {
+      if (i) segment(rows[j][i - 1], rows[j][i])
+      if (j) segment(rows[j - 1][i], rows[j][i])
+    }
+  const ink = c.createLinearGradient(0, 84, 0, 420)
+  ink.addColorStop(0, '#123136')
+  ink.addColorStop(0.63, '#04191b')
+  ink.addColorStop(1, '#0610138a')
+  c.fillStyle = ink
+  c.beginPath()
+  for (let i = 0; i <= 760; i++) if (top[i] < 1000) c.lineTo(i, top[i])
+  for (let i = 760; i >= 0; i--) if (bottom[i] > -1000) c.lineTo(i, bottom[i])
+  c.fill()
+  c.beginPath()
+  for (let i = 0; i <= 760; i++) if (top[i] < 1000) c.lineTo(i, top[i])
+  const light = c.createLinearGradient(0, 72, 0, 370)
+  light.addColorStop(0, '#f1ffef')
+  light.addColorStop(0.46, '#75fadbb3')
+  light.addColorStop(1, '#75fadb00')
+  c.strokeStyle = light
+  c.lineWidth = 1.9
+  c.stroke()
+}
+
 export function distribution(c: Ctx, cam: Camera) {
   const { yaw } = cam
   const opacity = c.globalAlpha
@@ -73,15 +112,16 @@ export function distribution(c: Ctx, cam: Camera) {
   const direction = Math.cos(yaw) < 0 ? -1 : 1
   const grad = c.createLinearGradient(0, 60, 0, 445)
   grad.addColorStop(0, '#d6ffea')
-  grad.addColorStop(0.32, '#7af6c1')
-  grad.addColorStop(0.64, '#38cd99')
-  grad.addColorStop(1, '#1c876d')
+  grad.addColorStop(0.32, '#8bffcf')
+  grad.addColorStop(0.64, '#46deb0')
+  grad.addColorStop(1, '#1e9c92')
   const rows: Point[][] = []
   for (let j = 0; j <= M; j++) {
     const row: Point[] = []
     for (let i = 0; i <= N; i++) row.push(at(i, direction > 0 ? j : M - j, cam))
     rows.push(row)
   }
+  occludeSky(c, rows)
   for (let j = 0; j <= M; j++) {
     const pts = rows[j]
     const fade = Math.min(1, 0.1 + Math.min(j, M - j) / 16)
@@ -134,7 +174,7 @@ export function distribution(c: Ctx, cam: Camera) {
     c.setLineDash([3, 4])
     path(
       c,
-      [main, [main[0], Math.max(main[1] - 36, 21)], [main[0] + 66, Math.max(main[1] - 36, 21)]],
+      [main, [main[0], Math.max(main[1] - 36, 21)], [main[0] - 66, Math.max(main[1] - 36, 21)]],
       '#bddfd0a8',
     )
     path(c, [second, base(2.05, 0.98)], '#d9bc86b0')
@@ -142,7 +182,7 @@ export function distribution(c: Ctx, cam: Camera) {
     c.setLineDash([])
     label(
       c,
-      [main[0] + 75, Math.max(26, main[1] - 30)],
+      [main[0] - 126, Math.max(26, main[1] - 30)],
       'f (x, y)',
       '#d0dfd6',
       'italic 22px Georgia, serif',
@@ -222,9 +262,32 @@ export function inspectDensity(c: Ctx, cam: Camera, cursor: Point) {
   return terms.map((v) => v.toFixed(5)).join(' + ') + ' ≈ ' + value.toFixed(5)
 }
 
+// Travelling points remain on the projected grid, including after camera rotation.
+function currents(c: Ctx, cam: Camera, phase: number) {
+  c.save()
+  for (let k = 0; k < 127; k++) {
+    const u = (phase + ((k * 0.618034) % 1)) % 1,
+      v = ((k * 37) % M) / M
+    const point = at((k % 2 ? u : 1 - u) * N, v * M, cam)
+    const energy = (0.62 + 0.38 * Math.sin(k * 21 + phase * Math.PI * 6)) * Math.sin(Math.PI * u)
+    c.globalAlpha = energy * 0.8
+    c.fillStyle = k % 7 ? '#baffed' : '#ffdda7'
+    c.beginPath()
+    c.arc(...point, 0.72 + 1.26 * energy, 0, Math.PI * 2)
+    c.fill()
+    if (k % 7 === 0) {
+      c.globalAlpha = energy * 0.19
+      c.beginPath()
+      c.arc(...point, 2.5 + 2.5 * energy, 0, Math.PI * 2)
+      c.fill()
+    }
+  }
+  c.restore()
+}
 // Sweep a vertical section through the cached surface without repainting the mesh.
 export function sweep(c: Ctx, cam: Camera, phase: number, sectionX?: number) {
   c.save()
+  if (sectionX === undefined) currents(c, cam, phase)
   const s = Math.sin(Math.PI * phase)
   c.globalAlpha = sectionX === undefined ? Math.min(1, s * 3) : 1
   const i = N * (sectionX === undefined ? 0.06 + 0.88 * phase : sectionX / 6.9 + 0.5)
@@ -679,10 +742,31 @@ export function transition(from: number, to: number, cam: Camera, mesh?: ImageBi
     const current = t < 0.5 ? from : to
     if (!current && mesh) c.drawImage(mesh, 0, 0, 760, 510)
     else paint(c, current, cam)
-    c.globalAlpha = Math.sin(t * Math.PI) * 0.86
+    // Bend the paths perpendicular to each displacement. The curl vanishes
+    // at both ends and reversing a selection retraces the same arcs.
+    const turn = from < to ? 0.21 : -0.21
+    const swell = Math.sin(t * Math.PI)
+    const curl = turn * swell
+    const earlier = Math.max(0, t - 0.064)
+    const tail = turn * Math.sin(earlier * Math.PI)
+    c.globalAlpha = swell * 0.82
     c.fillStyle = mint
-    for (let i = 0; i < points.length; i += 4)
-      c.fillRect(points[i] + points[i + 2] * t, points[i + 1] + points[i + 3] * t, 1.6, 1.6)
+    c.beginPath()
+    for (let i = 0; i < points.length; i += 4) {
+      const dx = points[i + 2],
+        dy = points[i + 3]
+      const x = points[i] + dx * t - dy * curl
+      const y = points[i + 1] + dy * t + dx * curl
+      if (i % 148 === 0) {
+        c.moveTo(points[i] + dx * earlier - dy * tail, points[i + 1] + dy * earlier + dx * tail)
+        c.lineTo(x, y)
+      }
+      c.fillRect(x, y, 1.6, 1.6)
+    }
+    c.strokeStyle = gold
+    c.lineWidth = 1
+    c.globalAlpha = 0.63 * swell
+    c.stroke()
     c.globalAlpha = 1
   }
 }

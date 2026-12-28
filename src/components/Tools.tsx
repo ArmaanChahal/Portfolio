@@ -81,7 +81,7 @@ type CommandProps = {
   close: () => void
   jump: (id: string) => void
   choose: (v: Lens) => void
-  show: (id: 'summary' | 'problem') => void
+  show: (id: 'summary' | 'problem' | 'eclipse') => void
   notify: (msg: string) => void
 }
 export function Palette({ open, job, close, jump, choose, show, notify }: CommandProps) {
@@ -98,6 +98,12 @@ export function Palette({ open, job, close, jump, choose, show, notify }: Comman
       run: () => jump(t.toLowerCase()),
     })),
     { title: 'Recruiter view', kind: 'Open', tags: 'resume summary', run: () => show('summary') },
+    {
+      title: 'Solar eclipse over Vancouver',
+      kind: 'Explore',
+      tags: 'sun moon stars sky math wallpaper simulation',
+      run: () => show('eclipse'),
+    },
     ...projects.map((p) => ({
       title: p.title,
       kind: 'Project',

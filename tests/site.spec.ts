@@ -658,3 +658,80 @@ test('the inspector and both reading modes pass accessibility checks', async ({ 
   await button(page, 'Text').click()
   await check()
 })
+
+test('drag, step and inspect the Vancouver eclipse without external requests', async ({ page }) => {
+  const urls: string[] = []
+  page.on('request', (req) => {
+    if (req.url().includes('wikipedia.org')) urls.push(req.url())
+  })
+  const open = button(page, 'Explore eclipse')
+  await open.click()
+  await expect(page.getByRole('dialog', { name: 'Solar eclipse' })).toBeVisible()
+  await expect(button(page, 'Save wallpaper')).toBeEnabled()
+  const box = (await page.locator('.eclipse-stage canvas').boundingBox())!
+  const slider = page.getByRole('slider', { name: 'Moon position' })
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Totality, 100.0% covered')
+  await page.mouse.move(box.width / 2, box.height * 0.32)
+  await page.mouse.down()
+  await page.mouse.move(box.width * 0.43, box.height * 0.32, { steps: 4 })
+  await page.mouse.up()
+  expect(Number(await slider.inputValue())).toBeLessThan(0)
+  await slider.press('Home')
+  await expect(slider).toHaveValue('-1000')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('-975')
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Last contact, 0.0% covered')
+  await button(page, 'Moon entering').click()
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Partial eclipse, 39.1% covered')
+  await button(page, 'Geometry').click()
+  await expect(page.locator('.orbit-notes')).toContainText(notes.eclipse.formula)
+  await expect(page.locator('.orbit-notes a')).toHaveAttribute('href', notes.eclipse.source.url)
+  expect(urls).toEqual([])
+  const heading = (await page.locator('dialog .label').boundingBox())!
+  expect(heading.x + heading.width).toBeLessThan((await button(page, 'Geometry').boundingBox())!.x)
+  const report = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  expect(report.violations.map((v) => [v.id, v.nodes[0]?.target, v.nodes[0]?.failureSummary])).toEqual(
+    [],
+  )
+  await overflow(page)
+  await close(page)
+  await expect(open).toBeFocused()
+})
+
+test('eclipse playback resumes from a selected phase and saves an unobstructed PNG', async ({
+  page,
+}) => {
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox').fill('solar eclipse')
+  await page.keyboard.press('Enter')
+  await expect(button(page, 'Save wallpaper')).toBeEnabled()
+  const slider = page.getByRole('slider', { name: 'Moon position' })
+  await button(page, 'Moon leaving').click()
+  await button(page, 'Play eclipse').click()
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(500)
+  await button(page, 'Pause eclipse').click()
+  const paused = Number(await slider.inputValue())
+  await button(page, 'Play eclipse').click()
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(paused)
+  await button(page, 'Totality').click()
+  await expect(button(page, 'Play eclipse')).toBeVisible()
+  await button(page, 'Geometry').click()
+  const download = page.waitForEvent('download')
+  await button(page, 'Save wallpaper').click()
+  const png = await download
+  const data = await readFile(await png.path())
+  expect(data.subarray(1, 4).toString()).toBe('PNG')
+  const { width, height } = page.viewportSize()!
+  const size = width < height ? [1440, 2560] : [3840, 2160]
+  expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual(size)
+  expect(png.suggestedFilename()).toBe('Vancouver-Eclipse-' + size.join('x') + '.png')
+  await close(page)
+  await page.locator('a.location').click()
+  await button(page, 'Eclipse').click()
+  await expect(button(page, 'Save wallpaper')).toBeEnabled()
+  await close(page)
+  await overflow(page)
+})

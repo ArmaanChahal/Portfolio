@@ -1,0 +1,433 @@
+/* The dark space on the left is part of the composition at every width. */
+.overview {
+  overflow: clip;
+}
+.night-field {
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  inset: 0 calc(-1 * var(--side));
+  background: #060e13;
+  isolation: isolate;
+}
+.star-field {
+  position: absolute;
+  inset: -18px;
+  background: url('/night-sky.webp') 60% 39% / cover;
+}
+.night-field::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background:
+    linear-gradient(90deg, #090e10 0%, #090e10e8 12%, #090e1090 34%, #090e1014 63%),
+    linear-gradient(0deg, #070e11 0%, #070e11c2 10%, transparent 44%);
+}
+.star-field i {
+  position: absolute;
+  top: 12%;
+  left: 36%;
+  height: 1px;
+  width: 1px;
+  border-radius: 50%;
+  background: white;
+  box-shadow:
+    0 0 3px 1px #dafffd,
+    0 0 10px 4px #94cbfa85;
+  animation: starlight 5.7s ease-in-out infinite alternate;
+}
+.star-field i::after,
+.star-field i::before {
+  content: '';
+  position: absolute;
+  width: 19px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #def5faac, transparent);
+  left: -9px;
+}
+.star-field i::before {
+  transform: rotate(90deg);
+}
+.star-field i:nth-child(2) {
+  top: 26%;
+  left: 54%;
+  animation-delay: -3.2s;
+}
+.star-field i:nth-child(3) {
+  top: 13%;
+  left: 94%;
+  animation-delay: -2.69s;
+}
+.star-field i:nth-child(4) {
+  top: 59%;
+  left: 44%;
+  animation-delay: -1.82s;
+}
+.star-field i:nth-child(5) {
+  top: 76%;
+  left: 59%;
+  animation-delay: -4.8s;
+}
+.star-field i:nth-child(6) {
+  top: 65%;
+  left: 95%;
+  animation-delay: -0.9s;
+}
+@keyframes starlight {
+  0%,
+  24% {
+    opacity: 0.15;
+  }
+  80%,
+  100% {
+    opacity: 0.96;
+  }
+}
+.meteor {
+  position: absolute;
+  height: 1px;
+  width: min(12vw, 138px);
+  left: 62%;
+  top: 3%;
+  transform: rotate(-29deg);
+  background: linear-gradient(to left, transparent, #fffbd780 98%, white);
+  animation: cross-sky 17s ease-in infinite;
+  opacity: 0;
+}
+@keyframes cross-sky {
+  0%,
+  13% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  18%,
+  100% {
+    opacity: 0;
+    translate: -320px 177px;
+  }
+}
+.figure .fig-grid {
+  inset: 0 -10% 0 -20%;
+  background-size:
+    52px 52px,
+    52px 52px,
+    auto;
+  opacity: 0.62;
+}
+.figure .fiducials {
+  opacity: 0.58;
+}
+.figure[data-model='0'] .fig-grid {
+  opacity: 0.32;
+}
+.hero {
+  isolation: isolate;
+}
+.hero .location,
+.hero .intro p {
+  color: #c4cecb;
+}
+.hero .period {
+  color: #98efce;
+}
+.hero .actions .btn:not(.primary),
+.figure .round:not(.toggle-cycle, .expand, .reset) {
+  background: #09111491;
+}
+.figure .round:is(.toggle-cycle, .expand) {
+  color: #becbc8;
+}
+.figure .miniatures button:not(:hover, [aria-pressed='true']) {
+  color: #a5bbb5;
+}
+.figure figcaption {
+  z-index: 2;
+}
+.figure .solar,
+.visit-eclipse {
+  position: absolute;
+  left: 68.2%;
+  top: 28.5%;
+  width: 27%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.solar {
+  pointer-events: none;
+  transition:
+    opacity 0.52s 0.12s,
+    translate 0.77s cubic-bezier(0.26, 0.86, 0.31, 1);
+}
+.figure:not([data-model='0']) .solar {
+  opacity: 0;
+  translate: 0 34%;
+  transition-delay: 0s;
+}
+.hero:has(.figure:not([data-model='0'])) .star-field {
+  opacity: 0.62;
+}
+.star-field {
+  transition:
+    transform 1.1s cubic-bezier(0.21, 0.59, 0.23, 1),
+    opacity 0.5s;
+}
+.solar::before {
+  content: '';
+  inset: 0;
+  position: absolute;
+  border-radius: 50%;
+  background: #030607;
+}
+.sun-fire {
+  position: absolute;
+  inset: -75%;
+  background: url('/sun.webp') center / contain no-repeat;
+  mix-blend-mode: screen;
+  animation: plasma 110s linear infinite;
+}
+.solar .limb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 53% 46%, #030708 49%, #090909 64%, #201c16 82%);
+}
+.orbital-scale {
+  position: absolute;
+  inset: -12.5%;
+  border-radius: 50%;
+  border: 1px solid #fad3a62d;
+}
+.orbital-scale::before,
+.orbital-scale::after {
+  position: absolute;
+  content: '';
+  border-radius: 50%;
+}
+.orbital-scale::before {
+  inset: -8%;
+  border: 1px dashed #fbe5cf35;
+}
+.orbital-scale::after {
+  inset: -10%;
+  background: repeating-conic-gradient(#ffe7c754 0deg 0.25deg, transparent 0.25deg 5deg);
+  mask: radial-gradient(circle closest-side, transparent 95%, #000 95.5% 99%, transparent 99.5%);
+}
+.orbital-scale i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 191%;
+  height: 52%;
+  border-radius: 50%;
+  border: 1px solid #b6d8dc45;
+  transform: translate(-50%, -50%) rotate(-26deg);
+}
+.orbital-scale i:nth-child(2) {
+  width: 207%;
+  height: 58%;
+  opacity: 0.55;
+}
+.orbital-scale i:nth-child(3) {
+  width: 255%;
+  height: 78%;
+  opacity: 0.4;
+}
+.orbital-scale i:first-child::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: 50%;
+  right: -3px;
+  border-radius: 50%;
+  background: #ffda99;
+  box-shadow: 0 0 7px 1px #ffa859;
+}
+.solar .diamond {
+  position: absolute;
+  left: 81.7%;
+  top: 11.3%;
+  width: 48%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    circle,
+    #fff 2%,
+    #fff6d6 6%,
+    #ffe1a9df 9%,
+    #ffb96b84 15%,
+    #ff914334 34%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  animation: diamond 7.5s infinite alternate ease-in-out;
+}
+.solar .diamond::before,
+.solar .diamond::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -53%;
+  width: 206%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffc9981f 20%,
+    #fffff2de 49%,
+    #ffcc9948 72%,
+    transparent
+  );
+}
+.solar .diamond::after {
+  transform: rotate(-52deg) scaleX(0.66);
+}
+@keyframes diamond {
+  from {
+    scale: 0.91;
+    opacity: 0.76;
+  }
+  to {
+    scale: 1.03;
+    opacity: 1;
+  }
+}
+@keyframes plasma {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.visit-eclipse {
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  width: 22%;
+  aspect-ratio: 1.58;
+  top: 25.1%;
+  font: 0.8rem var(--mono);
+  color: #f7deb4;
+  outline-offset: 1px;
+}
+.visit-eclipse svg {
+  position: absolute;
+  opacity: 0.69;
+  transition:
+    opacity 0.16s,
+    scale 0.28s;
+}
+.visit-eclipse:is(:hover, :focus-visible) svg {
+  opacity: 0;
+  scale: 1.65;
+}
+.visit-eclipse span {
+  opacity: 0;
+  transition:
+    opacity 0.22s ease,
+    translate 0.25s ease;
+  translate: 0 5px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.visit-eclipse:is(:hover, :focus-visible) span {
+  opacity: 1;
+  translate: none;
+}
+.solar:has(+ .visit-eclipse:hover) .diamond {
+  filter: brightness(1.3);
+}
+.solar:has(+ .visit-eclipse:hover) .orbital-scale {
+  border-color: #ffd9b277;
+}
+.waterfront .filters .save-print svg {
+  display: block;
+}
+.waterfront .filters .coast-eclipse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f2d7ae;
+}
+.coast-eclipse > span {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 1.4px solid #ffd491;
+  border-radius: 50%;
+  box-shadow: -1px 0 5px #ffa76180;
+  position: relative;
+}
+.coast-eclipse > span::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: #fff;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  box-shadow: 0 0 5px 1px #feeec2;
+}
+@media (max-width: 1000px) {
+  .visit-eclipse {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 740px) {
+  .night-field::after {
+    background:
+      linear-gradient(0deg, #070e11 0%, #070e11e3 10%, transparent 42%),
+      linear-gradient(122deg, #090e10 0%, #090e1097 37%, transparent 71%);
+  }
+  .star-field {
+    background-image: url('/night-sky-mobile.webp');
+    background-position: 61% 55%;
+  }
+  .meteor {
+    left: 92%;
+  }
+  .star-field i:nth-child(2) {
+    top: 11%;
+    left: 83%;
+  }
+  .star-field i:nth-child(3) {
+    top: 45%;
+  }
+  .visit-eclipse {
+    font-size: 0.715rem;
+  }
+  .visit-eclipse svg {
+    width: 16px;
+  }
+  .figure .solar {
+    width: 29%;
+  }
+}
+@media (max-width: 740px) and (min-width: 531px) {
+  .waterfront figcaption .filters {
+    gap: 13px;
+  }
+  .waterfront time {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .waterfront figcaption .filters {
+    gap: 7px;
+  }
+  .waterfront figcaption .save-print {
+    padding: 0;
+    width: 28px;
+  }
+  .waterfront .filters .coast-eclipse {
+    gap: 5px;
+  }
+}
+@media (scripting: none) {
+  .visit-eclipse {
+    display: none;
+  }
+}
